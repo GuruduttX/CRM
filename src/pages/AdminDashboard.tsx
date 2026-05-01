@@ -7,12 +7,12 @@ import { Avatar } from "@/components/crm/Avatar";
 import { employees, leads, liveActivity } from "@/lib/crm-data";
 import { AlertTriangle, Activity, TrendingUp, Inbox, PhoneCall, Send, CheckCircle2, XCircle, Clock } from "lucide-react";
 
-const Dashboard = () => {
+const AdminDashboard = () => {
   const atRisk = leads.filter((l) => l.atRisk);
 
   return (
     <AppShell
-      title="Dashboard"
+      title="Master Admin Dashboard"
       subtitle="Every lead must be tracked. Every lead must be assigned. Every lead must be followed up."
     >
       {/* 9.1 Summary Section */}
