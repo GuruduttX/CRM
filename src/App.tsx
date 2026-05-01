@@ -13,6 +13,7 @@ import Reports from "./pages/Reports.tsx";
 import Notifications from "./pages/Notifications.tsx";
 import Audit from "./pages/Audit.tsx";
 import NotFound from "./pages/NotFound.tsx";
+import { RoleProvider } from "./lib/role-context";
 
 const queryClient = new QueryClient();
 
@@ -21,6 +22,7 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
+      <RoleProvider>
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />
