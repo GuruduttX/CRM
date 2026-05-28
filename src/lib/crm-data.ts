@@ -20,7 +20,15 @@ export type LeadSource =
   | "Walk-in"
   | "Reference";
 
-export type EmployeeStatus = "Available" | "Busy" | "On Call" | "Break";
+export type EmployeeStatus = "Available" | "Busy" | "Break";
+
+export interface StoredFile {
+  id: string;
+  name: string;
+  url: string;
+  tags: string[];
+  uploadedAt: string;
+}
 
 export type Objection =
   | "Price too high"
@@ -42,6 +50,7 @@ export interface ActivityEvent {
   time: string; // HH:MM
   label: string;
   by?: string;
+  isMilestone?: boolean;
 }
 
 export interface Lead {
@@ -51,6 +60,7 @@ export interface Lead {
   email?: string;
   source: LeadSource;
   assignee: string;
+  assignedBy?: string;
   status: LeadStatus;
   createdAt: string;
   destination?: string;
@@ -67,6 +77,129 @@ export interface Lead {
   objection?: Objection;
   lostReason?: LostReason;
   timeline: ActivityEvent[];
+  fullIsoDate: string; // ISO string for filtering
+  quotes?: Quote[];
+}
+
+export interface HotelService {
+  id: string;
+  name: string;
+  city: string;
+  stars: string;
+  nights: number;
+  roomType: string;
+  mealPlan: string;
+  rooms: number;
+  paxPerRoom: { adults: number; cwb: number; cnb: number; extraBed: number };
+  costPrice: number;
+  sellingPrice: number;
+  gst: number;
+  markupPercent: number;
+  extras: { driverRoom: boolean; decoration: boolean; extraMattress: boolean };
+}
+
+export interface TransportService {
+  id: string;
+  serviceDays: number;
+  pickup: string;
+  drop: string;
+  cabType: string;
+  serviceType: string;
+  startTime: string;
+  duration: string;
+  vendor: string;
+  costPrice: number;
+  sellingPrice: number;
+  driverAllowance: boolean;
+  tollIncluded: boolean;
+  parkingIncluded: boolean;
+}
+
+export interface FlightService {
+  id: string;
+  airline: string;
+  flightNumber: string;
+  departure: string;
+  arrival: string;
+  pnr: string;
+  fare: number;
+  baggage: string;
+}
+
+export interface ExtraService {
+  id: string;
+  name: string;
+  costPrice: number;
+  sellingPrice: number;
+  vendor: string;
+  comments: string;
+}
+
+export interface DayItinerary {
+  id: string;
+  dayNumber: number;
+  date: string;
+  weekday: string;
+  title: string;
+  description: string;
+}
+
+export interface Quote {
+  id: string;
+  createdAt: string;
+  status: "Draft" | "Sent" | "Confirmed" | "Lost";
+  
+  // Step 1
+  customerDetails: {
+    name: string; phone: string; whatsapp: string; email: string;
+    altPhone: string; city: string; state: string;
+  };
+  tripDetails: {
+    destination: string; multipleDestinations: boolean;
+    startDate: string; endDate: string; totalNights: number; totalDays: number; flexibleDates: boolean;
+  };
+  travellers: { adults: number; children: number; infants: number; childAges: string[] };
+  preferences: {
+    tripType: string; budgetType: string; hotelPreference: string;
+    mealPreference: string; transportPreference: string; specialRequirements: string;
+  };
+  
+  // Step 2
+  services: {
+    hotels: HotelService[];
+    transports: TransportService[];
+    flights: FlightService[];
+    extras: ExtraService[];
+  };
+  pricing: {
+    strategy: "Overall" | "Item Wise";
+    currency: "INR" | "USD";
+    foc: number;
+    markupType: "Percentage" | "Flat";
+    taxAppliedOn: "Cost" | "Cost + Markup";
+    gstPercent: number;
+    roundOff: boolean;
+    totals: {
+      hotel: number;
+      transport: number;
+      flight: number;
+      extra: number;
+      costPrice: number;
+      gst: number;
+      sellingPrice: number;
+    };
+    internalComments: string;
+    customerRemarks: string;
+  };
+
+  // Step 3
+  itinerary: {
+    inclusions: string[];
+    exclusions: string[];
+    days: DayItinerary[];
+    importantNotes: string;
+    terms: string;
+  };
 }
 
 export interface Employee {
@@ -107,7 +240,8 @@ export const STATUS_TOKEN: Record<LeadStatus, string> = {
 };
 
 export const employees: Employee[] = [
-  { id: "E01", name: "Rahul Sharma", initials: "RS", role: "Sales Executive", status: "On Call", activeLeads: 4, callsDone: 28, detailsSent: 19, converted: 6, lost: 3, overdue: 1, conversionRate: 21.4 },
+  { id: "E00", name: "Master Admin", initials: "MA", role: "Admin / Owner", status: "Available", activeLeads: 0, callsDone: 0, detailsSent: 0, converted: 0, lost: 0, overdue: 0, conversionRate: 0 },
+  { id: "E01", name: "Rahul Sharma", initials: "RS", role: "Sales Executive", status: "Busy", activeLeads: 4, callsDone: 28, detailsSent: 19, converted: 6, lost: 3, overdue: 1, conversionRate: 21.4 },
   { id: "E02", name: "Aman Gupta", initials: "AG", role: "Sales Executive", status: "Available", activeLeads: 3, callsDone: 22, detailsSent: 15, converted: 5, lost: 2, overdue: 0, conversionRate: 22.7 },
   { id: "E03", name: "Priya Mehta", initials: "PM", role: "Sales Executive", status: "Busy", activeLeads: 5, callsDone: 31, detailsSent: 24, converted: 8, lost: 4, overdue: 2, conversionRate: 25.8 },
   { id: "E04", name: "Vikram Singh", initials: "VS", role: "Team Leader", status: "Available", activeLeads: 2, callsDone: 18, detailsSent: 12, converted: 4, lost: 1, overdue: 0, conversionRate: 22.2 },
@@ -119,8 +253,8 @@ export const leads: Lead[] = [
   {
     id: "EMI-10421", name: "Rahul Sharma", phone: "+91 98102 33445", email: "rahul.s@gmail.com",
     source: "Ayodhya CRM", assignee: "Rahul Sharma", status: "NEW",
-    createdAt: "10:02 AM", attempts: 0, slaMinutesLeft: -3, atRisk: "Untouched > 10 min",
-    destination: "Ayodhya", travelDates: "12 – 15 Dec", budget: "₹ 45,000", travellers: 4,
+    createdAt: "10:02 AM", attempts: 0, slaMinutesLeft: 10,
+    fullIsoDate: new Date().toISOString(),
     timeline: [
       { time: "10:00", label: "Lead Created from Ayodhya CRM" },
       { time: "10:02", label: "Assigned to Rahul Sharma", by: "Auto" },
@@ -129,106 +263,14 @@ export const leads: Lead[] = [
   {
     id: "EMI-10420", name: "Aman Gupta", phone: "+91 99887 22110",
     source: "Varanasi CRM", assignee: "Aman Gupta", status: "ATTEMPTED",
-    createdAt: "09:48 AM", attempts: 2, slaMinutesLeft: 117,
-    destination: "Varanasi", travelDates: "20 – 23 Dec", budget: "₹ 30,000", travellers: 2,
+    createdAt: "09:48 AM", attempts: 1, slaMinutesLeft: 120,
+    fullIsoDate: new Date().toISOString(),
     timeline: [
       { time: "09:48", label: "Lead Created from Varanasi CRM" },
       { time: "09:50", label: "Assigned to Aman Gupta" },
       { time: "09:55", label: "Call Not Picked", by: "Aman" },
-      { time: "10:10", label: "Call Not Picked — Retry scheduled +2h", by: "Aman" },
     ],
   },
-  {
-    id: "EMI-10419", name: "Priya Verma", phone: "+91 98765 44332", email: "priya.v@outlook.com",
-    source: "Instagram CRM", assignee: "Priya Mehta", status: "CONNECTED",
-    createdAt: "09:30 AM", attempts: 1, slaMinutesLeft: 14,
-    destination: "Vrindavan", travelDates: "5 – 7 Jan", budget: "₹ 22,000", travellers: 3,
-    vehicle: "Innova", hotel: "3-star",
-    timeline: [
-      { time: "09:30", label: "Lead Created from Instagram CRM" },
-      { time: "09:32", label: "Assigned to Priya Mehta" },
-      { time: "09:40", label: "Call Attempted", by: "Priya" },
-      { time: "10:00", label: "Connected — Note: interested, asked for itinerary", by: "Priya" },
-    ],
-  },
-  {
-    id: "EMI-10418", name: "Karan Malhotra", phone: "+91 90909 12121",
-    source: "WhatsApp CRM", assignee: "Vikram Singh", status: "DETAILS SENT",
-    createdAt: "Yesterday", attempts: 1, slaMinutesLeft: 22,
-    destination: "Ayodhya + Varanasi", travelDates: "1 – 5 Feb", budget: "₹ 80,000", travellers: 6,
-    vehicle: "Tempo Traveller", hotel: "4-star", specialRequests: "Vegetarian meals only",
-    timeline: [
-      { time: "Y 16:00", label: "Lead Created" },
-      { time: "Y 16:05", label: "Assigned to Vikram Singh" },
-      { time: "Y 16:20", label: "Connected", by: "Vikram" },
-      { time: "Y 16:45", label: "Details Sent — WhatsApp + PDF", by: "Vikram" },
-    ],
-  },
-  {
-    id: "EMI-10417", name: "Sanya Iyer", phone: "+91 88776 55443",
-    source: "Vrindavan CRM", assignee: "Neha Kapoor", status: "FOLLOW UP",
-    createdAt: "Yesterday", attempts: 2, slaMinutesLeft: -45, atRisk: "Follow-up missed > 90 min",
-    destination: "Vrindavan", travelDates: "Open", budget: "₹ 18,000", travellers: 2,
-    nextFollowUp: "Today 02:00 PM",
-    timeline: [
-      { time: "Y 11:00", label: "Lead Created from Vrindavan CRM" },
-      { time: "Y 11:05", label: "Assigned to Neha Kapoor" },
-      { time: "Y 11:30", label: "Connected", by: "Neha" },
-      { time: "Y 12:00", label: "Details Sent", by: "Neha" },
-      { time: "Y 14:00", label: "Follow-up scheduled +12h" },
-    ],
-  },
-  {
-    id: "EMI-10416", name: "Devansh Khanna", phone: "+91 99001 88776",
-    source: "Ayodhya CRM", assignee: "Rahul Sharma", status: "NEGOTIATING",
-    createdAt: "2 days ago", attempts: 3, slaMinutesLeft: 240,
-    destination: "Ayodhya", travelDates: "10 – 13 Dec", budget: "₹ 60,000", travellers: 5,
-    objection: "Comparing operators",
-    timeline: [
-      { time: "D-2 10:00", label: "Lead Created" },
-      { time: "D-2 11:00", label: "Connected", by: "Rahul" },
-      { time: "D-2 12:00", label: "Details Sent", by: "Rahul" },
-      { time: "D-1 10:00", label: "Follow-up — objection: Comparing operators", by: "Rahul" },
-    ],
-  },
-  {
-    id: "EMI-10415", name: "Meera Joshi", phone: "+91 90011 22334", email: "meera.j@gmail.com",
-    source: "Reference", assignee: "Aman Gupta", status: "CONFIRMED",
-    createdAt: "3 days ago", attempts: 2, slaMinutesLeft: 0,
-    destination: "Varanasi + Ayodhya", travelDates: "18 – 22 Dec", budget: "₹ 95,000", travellers: 4,
-    vehicle: "Innova Crysta", hotel: "4-star",
-    timeline: [
-      { time: "D-3 09:00", label: "Lead Created" },
-      { time: "D-3 11:00", label: "Connected", by: "Aman" },
-      { time: "D-2 10:00", label: "Details Sent", by: "Aman" },
-      { time: "D-1 15:00", label: "Negotiating — Budget issue resolved", by: "Aman" },
-      { time: "Today 10:30", label: "Confirmed — booking placed", by: "Aman" },
-    ],
-  },
-  {
-    id: "EMI-10414", name: "Rohit Bansal", phone: "+91 91234 55667",
-    source: "Instagram CRM", assignee: "Priya Mehta", status: "LOST",
-    createdAt: "4 days ago", attempts: 4, slaMinutesLeft: 0,
-    destination: "Vrindavan", travelDates: "—", budget: "₹ 15,000", travellers: 2,
-    lostReason: "Chose another operator",
-    timeline: [
-      { time: "D-4", label: "Lead Created" },
-      { time: "D-3", label: "Connected", by: "Priya" },
-      { time: "D-2", label: "Details Sent", by: "Priya" },
-      { time: "D-1", label: "Lost — Chose another operator", by: "Priya" },
-    ],
-  },
-];
-
-export const liveActivity: { time: string; text: string }[] = [
-  { time: "just now", text: "Rahul called customer — EMI-10421" },
-  { time: "1m ago", text: "Aman sent details — EMI-10420" },
-  { time: "3m ago", text: "Priya marked Connected — EMI-10419" },
-  { time: "8m ago", text: "Admin alert: untouched > 10 min — EMI-10421" },
-  { time: "12m ago", text: "Vikram sent WhatsApp details — EMI-10418" },
-  { time: "18m ago", text: "Neha missed follow-up — EMI-10417" },
-  { time: "24m ago", text: "Auto-fetch from Ayodhya CRM — 6 new leads" },
-  { time: "32m ago", text: "Aman confirmed booking — EMI-10415" },
 ];
 
 export const sources: { name: LeadSource; endpoint: string; interval: string; lastSync: string; lead24h: number; status: "Connected" | "Syncing" }[] = [
@@ -258,6 +300,53 @@ export const followUpRules: { situation: string; next: string }[] = [
   { situation: "Cold lead", next: "+7 Days" },
 ];
 
+export interface MessageTemplate {
+  id: string;
+  title: string;
+  content: string;
+  category: "WhatsApp" | "SMS" | "Email" | "General";
+  lastUsed?: string;
+  usageCount: number;
+  tags: string[];
+  fileUrl?: string;
+  fileName?: string;
+}
+
+export const initialMessageTemplates: MessageTemplate[] = [
+  {
+    id: "T1",
+    title: "First Message to a New Lead",
+    content: "Hi @clientName, Thank you for your interest in Experience My India. I'll be happy to share more details about our @source packages. When would be a good time to connect?",
+    category: "WhatsApp",
+    usageCount: 12,
+    tags: ["New Lead", "Introduction"],
+  },
+  {
+    id: "T2",
+    title: "Follow Up - Book Viewing",
+    content: "Hi @clientName, I wanted to follow up and check if you had any questions about the @source itinerary I shared yesterday. We have a few slots open for next week.",
+    category: "WhatsApp",
+    usageCount: 5,
+    tags: ["Follow-up"],
+  },
+  {
+    id: "T3",
+    title: "Meeting Reminder - Today",
+    content: "Good morning @clientName! Looking forward to our call at 2 PM today to discuss your @source travel plans. See you soon!",
+    category: "SMS",
+    usageCount: 8,
+    tags: ["Reminder"],
+  },
+  {
+    id: "T4",
+    title: "Latest Promotions",
+    content: "Hi @clientName! Hope you're having a great week. I'm excited to share that we have a special 15% discount on group bookings for @source for the next 48 hours.",
+    category: "General",
+    usageCount: 20,
+    tags: ["Promotion", "High Budget"],
+  }
+];
+
 export const reports = [
   "Daily lead summary",
   "Employee performance",
@@ -267,4 +356,9 @@ export const reports = [
   "Missed follow-up report",
   "Source-wise conversion report",
   "Objection frequency report",
+];
+
+export const initialStoredFiles: StoredFile[] = [
+  { id: "F1", name: "Ayodhya_Itinerary_5D.pdf", url: "https://example.com/ayodhya-5d.pdf", tags: ["Ayodhya", "Family", "5 Days"], uploadedAt: "2024-05-01" },
+  { id: "F2", name: "Varanasi_Ghat_Tour.pdf", url: "https://example.com/varanasi.pdf", tags: ["Varanasi", "High Budget"], uploadedAt: "2024-05-02" },
 ];
