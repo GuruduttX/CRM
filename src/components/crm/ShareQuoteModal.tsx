@@ -1,160 +1,370 @@
-"use client";
-
-import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
 import { Quote } from "@/lib/crm-data";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Lightbulb, Send, Copy, ChevronDown, Download, X, FileText, RefreshCw } from "lucide-react";
+import { useState, useMemo, useRef } from "react";
 import { toast } from "sonner";
-import { Copy, Send, Download, Check } from "lucide-react";
 
-interface Props {
-  open: boolean;
-  onOpenChange: (o: boolean) => void;
-  quote: Quote;
-  leadName: string;
-}
+export const ShareQuoteModal = ({ open, onOpenChange, quote, leadName, leadId }: { open: boolean, onOpenChange: (open: boolean) => void, quote: Quote, leadName: string, leadId: string }) => {
+  const [activeTab, setActiveTab] = useState<'whatsapp' | 'email'>('whatsapp');
+  const [hideTotal, setHideTotal] = useState(false);
+  const [includePdf, setIncludePdf] = useState(false);
+  const [priceBreakup, setPriceBreakup] = useState(false);
+  const [removeItinerary, setRemoveItinerary] = useState(false);
+  const [removeTerms, setRemoveTerms] = useState(false);
+  
+  const emailRef = useRef<HTMLDivElement>(null);
 
-export const ShareQuoteModal = ({ open, onOpenChange, quote, leadName }: Props) => {
-  const [copied, setCopied] = useState(false);
+  const isINR = quote.pricing.currency === "INR";
+  const curr = isINR ? "INR" : quote.pricing.currency;
+  const startDateStr = quote.tripDetails.startDate ? new Date(quote.tripDetails.startDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Flexible';
+  const paxStr = `${quote.travellers.adults} Adults${quote.travellers.children > 0 ? `, ${quote.travellers.children} Kids` : ''}`;
 
-  const generateWhatsAppMsg = () => {
-    return `*Hello ${quote.customerDetails.name},* 👋\n\n` +
-      `Here is the quotation for your trip to *${quote.tripDetails.destination}*.\n\n` +
-      `🗓 *Dates:* ${quote.tripDetails.totalNights} Nights / ${quote.tripDetails.totalDays} Days\n` +
-      `👥 *Travellers:* ${quote.travellers.adults} Adults` + (quote.travellers.children > 0 ? `, ${quote.travellers.children} Children` : "") + `\n\n` +
-      `🏨 *Hotels:*\n${quote.services.hotels.map(h => `- ${h.name} (${h.stars}) - ${h.nights} Nights`).join("\n")}\n\n` +
-      `💰 *Total Package Price:* ${quote.pricing.currency === "USD" ? "$" : "₹"}${quote.pricing.totals.sellingPrice.toLocaleString()}\n\n` +
-      `Please let me know if you need any changes. We are happy to customize it further!\n\n` +
-      `Best Regards,\n` +
-      `*Experience My India*`;
-  };
+  const whatsappMessage = useMemo(() => {
+    let msg = `Hi ${quote.customerDetails.name},\n\n`;
+    msg += `Greetings from Experience My India.\n\n`;
+    msg += `Thank you for your query with us. As per your requirements, following are the package details.\n\n`;
+    
+    msg += `Trip ID ${quote.id.replace('QT-', '')}\n`;
+    msg += `---------\n`;
+    msg += `*${quote.tripDetails.destination} Tour Package Trip*\n`;
+    msg += `• *${startDateStr}* for *${quote.tripDetails.totalNights} Nights, ${quote.tripDetails.totalDays} Days*\n`;
+    msg += `• *${paxStr}*\n\n`;
 
-  const generateEmailHtml = () => {
-    return `
-      <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2>Your Travel Quotation</h2>
-        <p>Dear ${quote.customerDetails.name},</p>
-        <p>Thank you for choosing Experience My India. We have prepared a customized itinerary for your trip to <b>${quote.tripDetails.destination}</b>.</p>
-        
-        <h3>Trip Overview</h3>
-        <ul>
-          <li><b>Duration:</b> ${quote.tripDetails.totalNights} Nights / ${quote.tripDetails.totalDays} Days</li>
-          <li><b>Travellers:</b> ${quote.travellers.adults} Adults${quote.travellers.children > 0 ? `, ${quote.travellers.children} Children` : ""}</li>
-          <li><b>Total Price:</b> ${quote.pricing.currency === "USD" ? "$" : "₹"}${quote.pricing.totals.sellingPrice.toLocaleString()} (Including GST)</li>
-        </ul>
+    if (!hideTotal) {
+      msg += `*Total Price (${curr}): ${quote.pricing.totals.sellingPrice.toLocaleString()} /-* ${quote.pricing.gstEnabled ? '(inc. GST)' : ''}\n\n`;
+    }
 
-        <h3>Accommodations</h3>
-        <ul>
-          ${quote.services.hotels.map(h => `<li>${h.name} (${h.stars}) - ${h.nights} Nights</li>`).join("")}
-        </ul>
+    if (quote.services.hotels.length > 0) {
+      msg += `🏨 *Hotels*\n----------\n`;
+      quote.services.hotels.forEach(h => {
+        msg += `*${h.stayNights.map(n => n.replace('night_', '') + 'st').join(', ')} Nights* at *${h.city}*\n`;
+        msg += `Hotel ${h.name} (${h.stars} Star)\n`;
+        msg += `${h.mealPlan} • ${h.occupancy.noOfRooms} ${h.roomType}\n\n`;
+      });
+    }
 
-        <p>We look forward to creating wonderful memories for you. Please let us know if you would like to proceed with this booking.</p>
-        <br/>
-        <p>Best regards,<br/><b>Experience My India Team</b></p>
-      </div>
-    `;
-  };
-
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    toast.success("Copied to clipboard!");
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleDownloadPDF = async () => {
-    const html2pdf = (await import("html2pdf.js")).default;
-    const element = document.getElementById("quote-pdf-content");
-    if (!element) {
-      toast.error("Could not generate PDF");
-      return;
+    if (quote.services.flights.length > 0) {
+      msg += `✈️ *Flights*\n----------\n`;
+      quote.services.flights.forEach(f => {
+        msg += `*${f.segments[0].title}*\n`;
+        f.segments[0].hops.forEach(hop => {
+          msg += `${hop.airline} ${hop.flightNumber}: ${hop.departureAirport} → ${hop.arrivalAirport}\n`;
+        });
+        msg += `\n`;
+      });
     }
     
-    // Temporarily make it visible for printing if hidden
-    const originalDisplay = element.style.display;
-    element.style.display = "block";
-    
-    const opt = {
-      margin: 10,
-      filename: `Quotation_${quote.customerDetails.name.replace(/\s/g, "_")}.pdf`,
-      image: { type: 'jpeg' as const, quality: 0.98 },
-      html2canvas: { scale: 2 },
-      jsPDF: { unit: 'mm' as const, format: 'a4', orientation: 'portrait' as const }
-    };
-    
-    toast.promise(html2pdf().from(element).set(opt).save(), {
-      loading: "Generating PDF...",
-      success: () => {
-        element.style.display = originalDisplay;
-        return "PDF Downloaded Successfully";
-      },
-      error: () => {
-        element.style.display = originalDisplay;
-        return "Error generating PDF";
-      }
-    });
+    if (quote.services.transports.length > 0) {
+      msg += `🚗 *Transportation*\n----------\n`;
+      quote.services.transports.forEach(t => {
+        msg += `*${t.serviceLocations}*\n`;
+        msg += `${t.pricing.map(p => `${p.qty}x ${p.type}`).join(', ')} for ${t.days.length} Days\n\n`;
+      });
+    }
+
+    if (quote.itinerary?.inclusions?.length > 0) {
+      msg += `✅ *Inclusions*\n----------\n`;
+      quote.itinerary.inclusions.forEach(inc => {
+        msg += `• ${inc}\n`;
+      });
+      msg += `\n`;
+    }
+
+    msg += `Please let me know if you would like to proceed or need any changes.\n\nBest Regards,\nSales Team`;
+
+    return msg;
+  }, [quote, hideTotal, curr, startDateStr, paxStr]);
+
+  const handleCopyWhatsApp = () => {
+    navigator.clipboard.writeText(whatsappMessage);
+    toast.success("Message copied to clipboard!");
+  };
+
+  const handleCopyEmail = () => {
+    if (!emailRef.current) return;
+    try {
+      const range = document.createRange();
+      range.selectNodeContents(emailRef.current);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      document.execCommand("copy");
+      selection?.removeAllRanges();
+      toast.success("Email copied with formatting!");
+    } catch (e) {
+      toast.error("Failed to copy email");
+    }
+  };
+
+  const handleExportWord = () => {
+    if (!emailRef.current) return;
+    const htmlContent = emailRef.current.innerHTML;
+    const preHtml = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Export</title></head><body>";
+    const postHtml = "</body></html>";
+    const html = preHtml + htmlContent + postHtml;
+
+    const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `Quote_${quote.id}_Email.doc`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success("Word document downloaded!");
+  };
+
+  const handleDownloadPdf = (e?: React.MouseEvent) => {
+    if (e) e.preventDefault();
+    if (typeof window !== "undefined") {
+      toast.info("Generating PDF, please wait...", { duration: 4000 });
+      window.open(`/api/pdf?quoteId=${quote.id}&leadId=${leadId}`, '_blank');
+    }
+  };
+
+  const handleWhatsApp = () => {
+    const encoded = encodeURIComponent(whatsappMessage);
+    window.open(`https://wa.me/${quote.customerDetails.whatsapp?.replace(/[^0-9]/g, '') || ''}?text=${encoded}`, '_blank');
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px] p-0 overflow-hidden">
-        <DialogHeader className="p-6 pb-0">
-          <DialogTitle>Share Quotation: {quote.id}</DialogTitle>
+      <DialogContent className="max-w-[850px] p-0 overflow-hidden bg-white rounded-lg [&>button]:hidden">
+        <DialogHeader className="px-6 py-4 border-b border-border bg-white flex flex-row items-center justify-between">
+          <DialogTitle className="text-[18px] font-bold">Share Package</DialogTitle>
+          <button onClick={() => onOpenChange(false)} className="text-muted-foreground hover:text-foreground">
+            <X className="w-5 h-5" />
+          </button>
         </DialogHeader>
-        
-        <Tabs defaultValue="whatsapp" className="w-full">
-          <div className="px-6 border-b border-border">
-            <TabsList className="w-full justify-start h-12 bg-transparent p-0">
-              <TabsTrigger value="whatsapp" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-12 px-6 bg-transparent">WhatsApp</TabsTrigger>
-              <TabsTrigger value="email" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-12 px-6 bg-transparent">Email</TabsTrigger>
-              <TabsTrigger value="pdf" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-12 px-6 bg-transparent">PDF Export</TabsTrigger>
-            </TabsList>
+
+        {/* Tabs */}
+        <div className="flex border-b border-border px-6">
+          <button 
+            className={`px-4 py-3 text-[14px] font-bold border-b-2 ${activeTab === 'whatsapp' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground'}`}
+            onClick={() => setActiveTab('whatsapp')}
+          >
+            WhatsApp
+          </button>
+          <button 
+            className={`px-4 py-3 text-[14px] font-bold border-b-2 ${activeTab === 'email' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground'}`}
+            onClick={() => setActiveTab('email')}
+          >
+            Email
+          </button>
+        </div>
+
+        <div className="bg-muted/10">
+          {/* Customization Strip */}
+          <div className="px-6 py-3 border-b border-border flex items-center justify-between bg-white text-[13px]">
+            <div className="flex items-center gap-6 text-foreground font-semibold">
+              <div className="flex items-center gap-1.5 text-muted-foreground"><Lightbulb className="w-4 h-4"/> Use toggles to customize the content according to your needs.</div>
+            </div>
+          </div>
+          <div className="px-6 py-3 border-b border-border flex items-center justify-between bg-white text-[13px] font-semibold">
+            <div className="flex items-center gap-6">
+              <div className="flex items-center gap-2 cursor-pointer text-muted-foreground hover:text-foreground">
+                <Checkbox id="breakup" checked={priceBreakup} onCheckedChange={(e: boolean) => setPriceBreakup(e)} />
+                <label htmlFor="breakup" className="cursor-pointer">Price Breakup (Item Wise Detailed)</label>
+              </div>
+              <div className="flex items-center gap-2 cursor-pointer text-muted-foreground hover:text-foreground">
+                <Checkbox id="hide-total" checked={hideTotal} onCheckedChange={(e: boolean) => setHideTotal(e)} />
+                <label htmlFor="hide-total" className="cursor-pointer">Hide Total Price</label>
+              </div>
+              {activeTab === 'email' && (
+                <>
+                  <div className="flex items-center gap-2 cursor-pointer text-muted-foreground hover:text-foreground">
+                    <Checkbox id="remove-itinerary" checked={removeItinerary} onCheckedChange={(e: boolean) => setRemoveItinerary(e)} />
+                    <label htmlFor="remove-itinerary" className="cursor-pointer">Remove Itinerary</label>
+                  </div>
+                  <div className="flex items-center gap-2 cursor-pointer text-muted-foreground hover:text-foreground">
+                    <Checkbox id="remove-terms" checked={removeTerms} onCheckedChange={(e: boolean) => setRemoveTerms(e)} />
+                    <label htmlFor="remove-terms" className="cursor-pointer">Remove Terms</label>
+                  </div>
+                </>
+              )}
+              <div className="flex items-center gap-2 cursor-pointer text-muted-foreground hover:text-foreground">
+                <Checkbox id="pdf" checked={includePdf} onCheckedChange={(e: boolean) => setIncludePdf(e)} />
+                <label htmlFor="pdf" className="cursor-pointer">PDF</label>
+              </div>
+            </div>
+            {activeTab === 'whatsapp' && (
+              <Button className="bg-blue-600 hover:bg-blue-700 text-white h-8 text-[13px] font-bold px-4" onClick={handleDownloadPdf}>Download PDF</Button>
+            )}
           </div>
 
-          <div className="p-6 min-h-[300px]">
-            <TabsContent value="whatsapp" className="mt-0 space-y-4">
-              <div className="p-4 bg-secondary/50 rounded-md text-[13px] whitespace-pre-wrap font-mono border border-border/50 max-h-[300px] overflow-y-auto">
-                {generateWhatsAppMsg()}
+          <div className="p-6 bg-slate-50/50 max-h-[60vh] overflow-y-auto">
+            {activeTab === 'whatsapp' ? (
+              <div className="max-w-[500px] mx-auto">
+                <div className="bg-[#dcf8c6] text-[#000000] p-4 rounded-xl rounded-tl-sm text-[14px] leading-relaxed whitespace-pre-wrap shadow-sm font-sans mb-4 border border-green-200">
+                  {whatsappMessage.split('\n').map((line, i) => {
+                    // super basic bold parsing for the preview
+                    const parts = line.split('*');
+                    return (
+                      <span key={i}>
+                        {parts.map((part, j) => j % 2 === 1 ? <strong key={j}>{part}</strong> : part)}
+                        <br/>
+                      </span>
+                    );
+                  })}
+                </div>
+                <div className="flex gap-3">
+                  <Button className="bg-[#25D366] hover:bg-[#128C7E] text-white font-bold h-10 px-6 gap-2 flex-1" onClick={handleWhatsApp}>
+                    <Send className="w-4 h-4" /> Send via WhatsApp
+                  </Button>
+                  <Button variant="outline" className="border-blue-200 text-blue-600 bg-blue-50 hover:bg-blue-100 font-bold h-10 px-6 gap-2 flex-1" onClick={handleCopyWhatsApp}>
+                    <Copy className="w-4 h-4" /> Copy
+                  </Button>
+                </div>
+                <div className="mt-6 text-center text-[12px] text-muted-foreground flex items-center justify-center gap-1.5">
+                  <Lightbulb className="w-4 h-4" /> <strong>ProTip!</strong> Install <a href="#" className="underline text-foreground">WhatsApp</a> (mobile or desktop application) for easy messaging.
+                </div>
               </div>
-              <div className="flex gap-3">
-                <Button variant="outline" className="flex-1" onClick={() => copyToClipboard(generateWhatsAppMsg())}>
-                  {copied ? <Check className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />} 
-                  {copied ? "Copied" : "Copy Message"}
-                </Button>
-                <Button className="flex-1 bg-green-600 hover:bg-green-700 text-white" onClick={() => window.open(`https://wa.me/${quote.customerDetails.whatsapp.replace(/\D/g,'')}?text=${encodeURIComponent(generateWhatsAppMsg())}`, '_blank')}>
-                  <Send className="w-4 h-4 mr-2" /> Send via WhatsApp
-                </Button>
-              </div>
-            </TabsContent>
+            ) : (
+              <div className="max-w-[800px] mx-auto bg-white rounded-lg shadow-sm border border-border overflow-hidden">
+                <div className="bg-white p-6 relative">
+                  
+                  {/* Top Right Actions */}
+                  <div className="absolute top-4 right-4 flex gap-2">
+                    <Button variant="outline" className="h-8 w-8 p-0 text-muted-foreground border-border hover:bg-muted">
+                      <RefreshCw className="w-3.5 h-3.5" />
+                    </Button>
+                    <Button className="h-8 text-[13px] font-bold px-3 gap-1.5 bg-blue-600 text-white hover:bg-blue-700" onClick={handleCopyEmail}>
+                      <Copy className="w-3.5 h-3.5" /> Copy
+                    </Button>
+                    <Button variant="outline" className="h-8 text-[13px] font-bold px-3 gap-1.5 text-foreground border-border hover:bg-muted" onClick={handleExportWord}>
+                      <FileText className="w-3.5 h-3.5" /> Word
+                    </Button>
+                  </div>
 
-            <TabsContent value="email" className="mt-0 space-y-4">
-              <div className="p-4 bg-secondary/50 rounded-md text-[13px] border border-border/50 max-h-[300px] overflow-y-auto" dangerouslySetInnerHTML={{__html: generateEmailHtml()}}>
-              </div>
-              <div className="flex gap-3">
-                <Button variant="outline" className="flex-1" onClick={() => copyToClipboard(generateEmailHtml())}>
-                  <Copy className="w-4 h-4 mr-2" /> Copy HTML
-                </Button>
-                <Button className="flex-1" onClick={() => window.location.href = `mailto:${quote.customerDetails.email}?subject=Your Travel Quotation - Experience My India&body=${encodeURIComponent("Please find the quotation HTML below (requires HTML capable email client) or attach the PDF.")}`}>
-                  <Send className="w-4 h-4 mr-2" /> Open Mail App
-                </Button>
-              </div>
-            </TabsContent>
+                  {/* Email Content Container */}
+                  <div ref={emailRef} className="mt-8">
+                    <div className="text-[14px] leading-relaxed mb-6 font-sans pr-40 text-black">
+                      <p className="mb-4">Dear {quote.customerDetails.name},</p>
+                      <p className="mb-4">Greetings from <strong>Experience My India !!!</strong></p>
+                      <p>Thanks for your query. We are pleased to quote you with our best tour plan and cost.</p>
+                    </div>
 
-            <TabsContent value="pdf" className="mt-0 space-y-6 flex flex-col items-center justify-center py-8">
-              <div className="w-16 h-16 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center mb-4">
-                <Download className="w-8 h-8" />
+                  {/* Package Overview Table */}
+                  <div className="mb-8">
+                    <table className="w-full text-left text-[13px] border border-border">
+                      <thead>
+                        <tr>
+                          <th colSpan={2} className="bg-[#fbcfe8] text-center py-2 font-bold text-[#831843]">Package Overview</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        <tr>
+                          <td className="py-2.5 px-4 bg-muted/20 w-[150px]">Trip ID</td>
+                          <td className="py-2.5 px-4 font-bold">{quote.id.replace('QT-', '')}</td>
+                        </tr>
+                        <tr>
+                          <td className="py-2.5 px-4 bg-muted/20">Destination</td>
+                          <td className="py-2.5 px-4">
+                            <div className="font-bold mb-1">{quote.tripDetails.destination} Tour Package</div>
+                            <span className="bg-yellow-200 text-yellow-900 px-2 py-0.5 text-[11px] font-bold rounded-sm">{quote.tripDetails.destination} {quote.tripDetails.totalNights} Nights</span>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="py-2.5 px-4 bg-muted/20">Start Date</td>
+                          <td className="py-2.5 px-4 font-bold">{startDateStr}</td>
+                        </tr>
+                        <tr>
+                          <td className="py-2.5 px-4 bg-muted/20">Trip Duration</td>
+                          <td className="py-2.5 px-4 font-bold">{quote.tripDetails.totalNights} Nights / {quote.tripDetails.totalDays} Days</td>
+                        </tr>
+                        <tr>
+                          <td className="py-2.5 px-4 bg-muted/20">Pax</td>
+                          <td className="py-2.5 px-4 font-bold">{paxStr}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Hotels Table */}
+                  {quote.services.hotels.length > 0 && (
+                    <div className="mb-8">
+                      <table className="w-full text-left text-[13px] border border-border">
+                        <thead>
+                          <tr>
+                            <th colSpan={priceBreakup ? 6 : 5} className="bg-[#fbcfe8] text-center py-2 font-bold text-[#831843]">Hotels</th>
+                          </tr>
+                          <tr className="bg-muted/20 text-[12px] uppercase">
+                            <th className="py-2 px-3 font-bold border-b border-border">Nights</th>
+                            <th className="py-2 px-3 font-bold border-b border-border">City</th>
+                            <th className="py-2 px-3 font-bold border-b border-border">Hotel Name</th>
+                            <th className="py-2 px-3 font-bold border-b border-border">Meal Plan</th>
+                            <th className="py-2 px-3 font-bold border-b border-border">Accommodation</th>
+                            {priceBreakup && <th className="py-2 px-3 font-bold border-b border-border">Price</th>}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border">
+                          {quote.services.hotels.map(h => (
+                            <tr key={h.id}>
+                              <td className="py-3 px-3 align-top leading-relaxed whitespace-pre-wrap">
+                                {h.stayNights.map(n => n.replace('night_', '') + 'st').join('\n')}
+                              </td>
+                              <td className="py-3 px-3 align-top font-bold">{h.city}</td>
+                              <td className="py-3 px-3 align-top">
+                                <div className="font-bold">{h.name}</div>
+                                <div className="text-[11px] text-muted-foreground">{h.stars} Star</div>
+                              </td>
+                              <td className="py-3 px-3 align-top">{h.mealPlan}</td>
+                              <td className="py-3 px-3 align-top">
+                                <div className="font-bold">{h.occupancy.noOfRooms} {h.roomType}</div>
+                                <div className="text-[11px] text-muted-foreground">{quote.travellers.adults + quote.travellers.children} Pax</div>
+                              </td>
+                              {priceBreakup && (
+                                <td className="py-3 px-3 align-top">
+                                  <div className="text-[12px]">{((h.pricing.totalPrice + (h.pricing.markup || 0)) / h.stayNights.length / h.occupancy.noOfRooms).toLocaleString()} Per Room x {h.occupancy.noOfRooms} Rooms</div>
+                                  <div className="font-bold mt-1">Total: {h.pricing.totalPrice.toLocaleString()}</div>
+                                </td>
+                              )}
+                            </tr>
+                          ))}
+                        </tbody>
+                        {!priceBreakup && !hideTotal && (
+                          <tfoot className="bg-muted/10">
+                            <tr>
+                              <td colSpan={5} className="py-3 px-4">
+                                <div className="font-bold text-[14px]">Hotels Price ({curr}): {quote.pricing.totals.hotel.toLocaleString()} /-</div>
+                              </td>
+                            </tr>
+                          </tfoot>
+                        )}
+                      </table>
+                    </div>
+                  )}
+
+                  {/* Total Price Box */}
+                  {!hideTotal && (
+                    <div className="mb-8">
+                      <div className="bg-[#fbcfe8] text-center py-2 font-bold text-[#831843] border border-border border-b-0">Total Price</div>
+                      <div className="border border-border p-4">
+                        <div className="inline-block bg-yellow-200 text-yellow-900 px-3 py-1 text-[13px] font-bold mb-2 rounded-sm">Prices ({curr})</div>
+                        <div className="text-[15px]"><strong>Total: {quote.pricing.totals.sellingPrice.toLocaleString()} /-</strong> <em className="text-[12px] opacity-70">(including GST)</em></div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* PDF Download Button */}
+                  {includePdf && (
+                    <div className="mt-6">
+                      <a href="#" onClick={handleDownloadPdf} style={{display:'inline-block', padding:'10px 16px', backgroundColor:'#9f1239', color:'#ffffff', fontWeight:'bold', textDecoration:'none', borderRadius:'4px', fontSize:'13px'}}>
+                        View Itinerary PDF and Download &gt;
+                      </a>
+                    </div>
+                  )}
+                  
+                  </div> {/* End Email Content Container */}
+                  
+                </div>
               </div>
-              <div className="text-center space-y-2">
-                <h3 className="font-semibold text-lg">Generate PDF Itinerary</h3>
-                <p className="text-muted-foreground text-sm max-w-sm mx-auto">Create a beautifully formatted PDF document including cover page, pricing, and day-wise itinerary.</p>
-              </div>
-              <Button onClick={handleDownloadPDF} size="lg" className="px-8 mt-2">
-                Download PDF
-              </Button>
-            </TabsContent>
+            )}
           </div>
-        </Tabs>
+        </div>
       </DialogContent>
     </Dialog>
   );

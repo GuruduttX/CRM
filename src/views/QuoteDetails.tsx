@@ -2,182 +2,364 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useLeads } from "@/lib/lead-context";
-import { AppShell } from "@/components/crm/AppShell";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Share2, Download, Copy, Calendar, MapPin, Users, Building, Car, CheckCircle2, Clock } from "lucide-react";
+import { ChevronDown, ChevronUp, Share2, MoreVertical, Edit2, Calendar, Hotel, Car, Plane, Info, Plus, LayoutTemplate } from "lucide-react";
 import { useState } from "react";
 import { ShareQuoteModal } from "@/components/crm/ShareQuoteModal";
 
-const QuoteDetails = () => {
+const Accordion = ({ title, children, defaultOpen = true, empty = false, emptyMessage = "" }: any) => {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="mb-8">
+      <button 
+        onClick={() => setOpen(!open)}
+        className="flex items-center gap-2 font-bold text-[18px] w-full text-left focus:outline-none mb-4"
+      >
+        {open ? <ChevronDown className="w-5 h-5" /> : <ChevronUp className="w-5 h-5" />}
+        {title}
+      </button>
+      {open && (
+        <div className="pl-7">
+          {empty ? (
+            <div className="text-[13px] text-muted-foreground py-2">
+              <p>{emptyMessage}</p>
+            </div>
+          ) : children}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default function QuoteDetails() {
   const { id, quoteId } = useParams<{ id: string, quoteId: string }>();
   const router = useRouter();
   const { getLead } = useLeads();
   const lead = getLead(id || "");
   const quote = lead?.quotes?.find(q => q.id === quoteId);
-
   const [shareOpen, setShareOpen] = useState(false);
 
   if (!lead || !quote) return <div>Quote not found</div>;
 
   const isINR = quote.pricing.currency === "INR";
-  const curr = isINR ? "₹" : "$";
+  const curr = isINR ? "INR" : quote.pricing.currency;
+
+  const startDateStrShort = quote.tripDetails.startDate ? new Date(quote.tripDetails.startDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'N/A';
+  const startDateStrLong = quote.tripDetails.startDate ? new Date(quote.tripDetails.startDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Flexible';
+  const paxStr = `${quote.travellers.adults} Adults${quote.travellers.children > 0 ? `, ${quote.travellers.children} Kids` : ''}`;
 
   return (
-    <AppShell title={`Quote: ${quote.id}`} subtitle={`For ${quote.customerDetails.name} · ${quote.tripDetails.destination}`}>
-      <div className="flex items-center justify-between mb-6">
-        <button onClick={() => router.push(`/leads/${lead.id}`)} className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm font-medium">
-          <ArrowLeft className="h-4 w-4" /> Back to Lead
-        </button>
-        <div className="flex gap-2">
-          <Button variant="outline" className="bg-background"><Copy className="w-4 h-4 mr-2"/> Duplicate</Button>
-          <Button onClick={() => setShareOpen(true)} className="bg-primary hover:bg-primary/90 text-primary-foreground"><Share2 className="w-4 h-4 mr-2"/> Share Quote</Button>
+    <div className="min-h-screen bg-white">
+      {/* Top Navbar */}
+      <div className="border-b border-border bg-white sticky top-0 z-40">
+        <div className="max-w-[1400px] mx-auto px-6 h-16 flex items-center gap-6">
+          <div className="flex text-sm font-semibold text-muted-foreground gap-2">
+            <span className="hover:text-foreground cursor-pointer" onClick={() => router.push(`/leads/${lead.id}`)}>Trip Details</span>
+            <span>›</span>
+            <span className="text-foreground">Quotes</span>
+            <span>›</span>
+            <span className="text-foreground">Quote {quote.id}</span>
+          </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
+      <div className="max-w-[1400px] mx-auto px-6 py-8 flex flex-col md:flex-row gap-8 items-start relative">
+        
+        {/* LEFT SIDEBAR: Sticky Trip Summary Card */}
+        <div className="w-full md:w-[200px] shrink-0 sticky top-24">
+          <div className="border-l-4 border-l-blue-600 pl-4 py-1">
+            <div className="text-[28px] font-bold text-blue-700 tracking-tight leading-none mb-2">
+              {quote.pricing.totals.sellingPrice.toLocaleString()}
+            </div>
+            <div className="text-[13px] font-semibold text-muted-foreground flex items-center gap-1.5 flex-wrap">
+              <span>{startDateStrShort}</span>
+              <span>•</span>
+              <span>{quote.tripDetails.totalDays}D</span>
+              <span>•</span>
+              <span>{quote.travellers.adults}A</span>
+            </div>
+            <div className="text-[10px] text-muted-foreground/60 mt-3">12 minutes ago</div>
+          </div>
+        </div>
+
+        {/* MAIN CONTENT AREA */}
+        <div className="flex-1 w-full pb-32">
           
-          {/* Top Summary Banner */}
-          <div className="card-surface p-6 bg-gradient-to-r from-accent/10 to-transparent border-l-4 border-l-accent overflow-hidden relative">
-            <div className="absolute right-0 top-0 opacity-5 pointer-events-none">
-              <MapPin className="w-48 h-48 -mt-10 -mr-10" />
+          {/* HEADER SECTION */}
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-muted-foreground text-[14px]">Package Quote Price</span>
+                <Edit2 className="w-3.5 h-3.5 text-muted-foreground cursor-pointer hover:text-foreground" />
+              </div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-blue-500 font-bold text-[24px]">{curr} {quote.pricing.totals.sellingPrice.toLocaleString()}</span>
+                {quote.pricing.gstEnabled && <span className="text-foreground font-bold text-[14px]">(inc.{quote.pricing.gstPercent}% GST)</span>}
+                <span className="text-muted-foreground font-medium text-[20px]">/</span>
+                <span className="text-muted-foreground font-medium text-[16px]">{curr} {quote.pricing.totals.costPrice.toLocaleString()} <span className="text-[13px] font-normal">(cost price)</span></span>
+              </div>
+              <div className="text-[12px] text-muted-foreground font-medium">Created 12 minutes ago by Khushi</div>
+              <div className="flex gap-2 items-center pt-1">
+                <span className="px-2.5 py-1 bg-muted/50 border border-border text-foreground text-[12px] font-bold rounded">Latest Quote</span>
+              </div>
+              <div className="pt-2">
+                <Button variant="outline" className="text-blue-600 border-blue-200 bg-blue-50 hover:bg-blue-100 font-bold text-[13px] h-8 px-3">Convert using Quote</Button>
+              </div>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 relative z-10">
-              <div className="space-y-1">
-                <div className="text-[11px] uppercase text-muted-foreground font-semibold flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5"/> Destination</div>
-                <div className="font-semibold text-[15px]">{quote.tripDetails.destination}</div>
-              </div>
-              <div className="space-y-1">
-                <div className="text-[11px] uppercase text-muted-foreground font-semibold flex items-center gap-1.5"><Clock className="w-3.5 h-3.5"/> Duration</div>
-                <div className="font-semibold text-[15px]">{quote.tripDetails.totalNights}N / {quote.tripDetails.totalDays}D</div>
-              </div>
-              <div className="space-y-1">
-                <div className="text-[11px] uppercase text-muted-foreground font-semibold flex items-center gap-1.5"><Users className="w-3.5 h-3.5"/> Pax</div>
-                <div className="font-semibold text-[15px]">{quote.travellers.adults} Adults {quote.travellers.children > 0 && `, ${quote.travellers.children} Kids`}</div>
-              </div>
-              <div className="space-y-1">
-                <div className="text-[11px] uppercase text-muted-foreground font-semibold flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5"/> Dates</div>
-                <div className="font-semibold text-[15px]">{quote.tripDetails.startDate || "Flexible"}</div>
-              </div>
+
+            <div className="flex gap-2">
+              <Button className="bg-purple-600 hover:bg-purple-700 text-white h-9 font-bold px-4 flex items-center gap-2 shadow-sm" onClick={() => router.push(`/leads/${lead.id}/quote/${quoteId}/studio`)}>
+                <LayoutTemplate className="w-4 h-4"/> Open Studio
+              </Button>
+              <Button variant="outline" className="bg-blue-600 text-white hover:bg-blue-700 h-9 font-bold px-4" onClick={() => router.push(`/leads/${lead.id}/quote/new`)}>Edit Quote</Button>
+              <Button variant="outline" className="text-blue-600 border-blue-200 h-9 font-bold px-4 flex items-center gap-2" onClick={() => setShareOpen(true)}><Share2 className="w-4 h-4"/> Share</Button>
+              <Button variant="outline" className="w-9 h-9 p-0 border-border"><MoreVertical className="w-4 h-4 text-muted-foreground"/></Button>
             </div>
           </div>
 
-          {/* Hotels & Transport Sections */}
-          <div className="space-y-5">
-            <div className="card-surface overflow-hidden">
-              <div className="px-5 py-3 border-b border-border bg-secondary/30 font-semibold flex items-center gap-2"><Building className="w-4 h-4 text-accent"/> Accommodations</div>
-              <div className="divide-y divide-border/50">
-                {quote.services.hotels.map(h => (
-                  <div key={h.id} className="p-4 grid grid-cols-2 md:grid-cols-5 gap-4 items-center">
-                    <div className="col-span-2 space-y-0.5">
-                      <div className="font-semibold text-[14px]">{h.name}</div>
-                      <div className="text-[12px] text-muted-foreground">{h.city} · {h.stars} Category</div>
-                    </div>
-                    <div className="text-center text-[13px]"><span className="text-muted-foreground block text-[11px] uppercase">Nights</span>{h.nights} Nights</div>
-                    <div className="text-center text-[13px]"><span className="text-muted-foreground block text-[11px] uppercase">Room</span>{h.roomType}</div>
-                    <div className="text-right text-[13px]"><span className="text-muted-foreground block text-[11px] uppercase">Meal Plan</span>{h.mealPlan}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="card-surface overflow-hidden">
-              <div className="px-5 py-3 border-b border-border bg-secondary/30 font-semibold flex items-center gap-2"><Car className="w-4 h-4 text-accent"/> Transportation</div>
-              <div className="divide-y divide-border/50">
-                {quote.services.transports.map(t => (
-                  <div key={t.id} className="p-4 flex justify-between items-center">
-                    <div className="space-y-0.5">
-                      <div className="font-semibold text-[14px]">{t.cabType}</div>
-                      <div className="text-[12px] text-muted-foreground">{t.serviceType}</div>
-                    </div>
-                    <div className="text-right text-[13px]"><span className="text-muted-foreground block text-[11px] uppercase">Service Days</span>{t.serviceDays} Days</div>
-                  </div>
-                ))}
-              </div>
-            </div>
+          {/* TRIP INFO BAR */}
+          <div className="border border-border rounded-lg p-3.5 flex items-center gap-2 text-[14px] font-semibold text-foreground bg-white mb-10 shadow-sm">
+            <Calendar className="w-4 h-4 text-muted-foreground ml-2 mr-1" />
+            {startDateStrLong} for {quote.tripDetails.totalDays} Days <span className="text-muted-foreground mx-1">•</span> {paxStr}
           </div>
 
-          {/* Day Wise Itinerary */}
-          <div className="card-surface overflow-hidden">
-             <div className="px-5 py-3 border-b border-border bg-secondary/30 font-semibold flex items-center gap-2"><Calendar className="w-4 h-4 text-accent"/> Day-wise Itinerary</div>
-             <div className="p-5 space-y-6">
+          <h2 className="font-bold text-[20px] mb-6">Services</h2>
+
+          {/* ACCOMMODATION SUMMARY TABLE */}
+          {quote.services.hotels.length > 0 && (
+            <div className="mb-10">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center text-blue-600"><Hotel className="w-4 h-4"/></div>
+                <h3 className="font-bold text-[16px]">Accommodation</h3>
+              </div>
+              <div className="border border-border rounded-lg overflow-hidden bg-white shadow-sm">
+                <table className="w-full text-left text-[13px]">
+                  <thead className="bg-muted/30 border-b border-border">
+                    <tr>
+                      <th className="px-5 py-3 font-bold">Night</th>
+                      <th className="px-5 py-3 font-bold">Hotel</th>
+                      <th className="px-5 py-3 font-bold">Meal</th>
+                      <th className="px-5 py-3 font-bold">Rooms</th>
+                      <th className="px-5 py-3 font-bold text-right">Price</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/50">
+                    {quote.services.hotels.map(h => (
+                      <tr key={h.id}>
+                        <td className="px-5 py-4 align-top">
+                          <div className="font-bold text-[14px] mb-0.5">{h.stayNights.map(n => n.replace('night_', '') + 'st').join(', ')}</div>
+                          <div className="text-muted-foreground text-[12px]">{startDateStrShort}</div>
+                        </td>
+                        <td className="px-5 py-4 align-top">
+                          <div className="font-bold text-[14px] mb-0.5">{h.name}</div>
+                          <div className="text-muted-foreground text-[12px]">{h.city}, {h.stars} Star</div>
+                        </td>
+                        <td className="px-5 py-4 align-top font-medium">{h.mealPlan}</td>
+                        <td className="px-5 py-4 align-top">
+                          <div className="font-bold text-[13px] mb-0.5">{h.occupancy.noOfRooms} {h.roomType}</div>
+                          <div className="text-muted-foreground text-[12px]">{quote.travellers.adults + quote.travellers.children} Pax</div>
+                        </td>
+                        <td className="px-5 py-4 align-top text-right">
+                          <div className="font-bold text-[13px]">{curr} {(h.pricing.totalPrice + (h.pricing.markup || 0)).toLocaleString()}</div>
+                          <div className="text-muted-foreground text-[11px]">/ N/A</div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <div className="bg-muted/10 border-t border-border px-5 py-3 flex justify-end items-center">
+                  <div className="bg-muted/30 border border-border rounded px-4 py-1.5 font-bold text-[14px]">
+                    Total: <span className="text-[12px] font-normal text-muted-foreground ml-1">{curr}</span> {quote.pricing.totals.hotel.toLocaleString()}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* FLIGHTS SUMMARY TABLE */}
+          {quote.services.flights.length > 0 && (
+            <div className="mb-10">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-600"><Plane className="w-4 h-4"/></div>
+                <h3 className="font-bold text-[16px]">Flights</h3>
+              </div>
+              <div className="border border-border rounded-lg overflow-hidden bg-white shadow-sm">
+                <table className="w-full text-left text-[13px]">
+                  <thead className="bg-muted/30 border-b border-border">
+                    <tr>
+                      <th className="px-5 py-3 font-bold">Route</th>
+                      <th className="px-5 py-3 font-bold">Airline/No</th>
+                      <th className="px-5 py-3 font-bold">Timings</th>
+                      <th className="px-5 py-3 font-bold">Class</th>
+                      <th className="px-5 py-3 font-bold text-right">Price</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/50">
+                    {quote.services.flights.map(f => (
+                      <tr key={f.id}>
+                        <td className="px-5 py-4 align-top">
+                          <div className="font-bold text-[14px] mb-0.5">{f.segments[0].title}</div>
+                        </td>
+                        <td className="px-5 py-4 align-top">
+                          {f.segments[0].hops.map((hop, hi) => (
+                             <div key={hi} className="font-bold text-[13px] mb-1">{hop.airline} {hop.flightNumber}</div>
+                          ))}
+                        </td>
+                        <td className="px-5 py-4 align-top">
+                          {f.segments[0].hops.map((hop, hi) => (
+                            <div key={hi} className="text-muted-foreground text-[12px] mb-1">
+                              {hop.departureTime ? new Date(hop.departureTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'TBA'} - 
+                              {hop.arrivalTime ? new Date(hop.arrivalTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'TBA'}
+                            </div>
+                          ))}
+                        </td>
+                        <td className="px-5 py-4 align-top font-medium">{f.travelClass}</td>
+                        <td className="px-5 py-4 align-top text-right font-bold">{curr} {(f.pricing.totalPrice + (f.pricing.markup || 0)).toLocaleString()}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* TRANSPORTATION SUMMARY TABLE */}
+          {(quote.services.transports.length > 0 || quote.services.extraTransports.length > 0) && (
+            <div className="mb-10">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-8 h-8 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600"><Car className="w-4 h-4"/></div>
+                <h3 className="font-bold text-[16px]">Transportation</h3>
+              </div>
+              <div className="border border-border rounded-lg overflow-hidden bg-white shadow-sm">
+                <table className="w-full text-left text-[13px]">
+                  <thead className="bg-muted/30 border-b border-border">
+                    <tr>
+                      <th className="px-5 py-3 font-bold">Vehicle</th>
+                      <th className="px-5 py-3 font-bold">Route</th>
+                      <th className="px-5 py-3 font-bold">Days</th>
+                      <th className="px-5 py-3 font-bold text-right">Price</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/50">
+                    {quote.services.transports.map((t, i) => (
+                      <tr key={i}>
+                        <td className="px-5 py-4 align-top font-bold text-[14px]">{t.pricing.map(p => `${p.qty}x ${p.type}`).join(', ')}</td>
+                        <td className="px-5 py-4 align-top font-medium">{t.serviceLocations} <span className="text-muted-foreground ml-1">({t.serviceType})</span></td>
+                        <td className="px-5 py-4 align-top text-muted-foreground">{t.days.map(d => d.replace('day_', 'D')).join(', ')}</td>
+                        <td className="px-5 py-4 align-top text-right font-bold">{curr} {(t.pricing.reduce((a,b)=>a+(b.totalPrice+b.markup), 0)).toLocaleString()}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* EXTRAS SUMMARY TABLE */}
+          {quote.services.extras.length > 0 && (
+            <div className="mb-14">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-8 h-8 rounded-full bg-amber-50 flex items-center justify-center text-amber-600"><Info className="w-4 h-4"/></div>
+                <h3 className="font-bold text-[16px]">Extras</h3>
+              </div>
+              <div className="border border-border rounded-lg overflow-hidden bg-white shadow-sm">
+                <table className="w-full text-left text-[13px]">
+                  <thead className="bg-muted/30 border-b border-border">
+                    <tr>
+                      <th className="px-5 py-3 font-bold">Service</th>
+                      <th className="px-5 py-3 font-bold">Date</th>
+                      <th className="px-5 py-3 font-bold">Comments</th>
+                      <th className="px-5 py-3 font-bold text-right">Price</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/50">
+                    {quote.services.extras.map((ex, i) => (
+                      <tr key={i}>
+                        <td className="px-5 py-4 align-top font-bold text-[14px]">{ex.serviceName}</td>
+                        <td className="px-5 py-4 align-top font-medium">Day {ex.dateId.replace('night_', '').replace('day_', '')}</td>
+                        <td className="px-5 py-4 align-top text-muted-foreground">{ex.comments || '--'}</td>
+                        <td className="px-5 py-4 align-top text-right font-bold">{curr} {(ex.pricing.totalPrice + ex.pricing.markup).toLocaleString()}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* INCLUSIONS / EXCLUSIONS ACCORDION */}
+          <Accordion 
+            title="Inclusions/Exclusions" 
+            empty={!quote.itinerary?.inclusions?.length && !quote.itinerary?.exclusions?.length} 
+            emptyMessage="No inclusions/exclusions added"
+            defaultOpen={true}
+          >
+            {(quote.itinerary?.inclusions?.length > 0 || quote.itinerary?.exclusions?.length > 0) && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-[14px]">
+                {quote.itinerary?.inclusions?.length > 0 && (
+                  <div>
+                    <h4 className="font-bold mb-3 border-b border-border pb-2">Included</h4>
+                    <ul className="space-y-2">
+                      {quote.itinerary.inclusions.map((inc, i) => (
+                        <li key={i} className="flex gap-2 items-start"><div className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-1.5 shrink-0"></div>{inc}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {quote.itinerary?.exclusions?.length > 0 && (
+                  <div>
+                    <h4 className="font-bold mb-3 border-b border-border pb-2">Excluded</h4>
+                    <ul className="space-y-2 mb-3 text-muted-foreground">
+                      {quote.itinerary.exclusions.map((exc, i) => (
+                        <li key={i} className="flex gap-2 items-start"><div className="w-1.5 h-1.5 rounded-full bg-red-400 mt-1.5 shrink-0"></div>{exc}</li>
+                      ))}
+                    </ul>
+                    <p className="text-[12px] font-bold text-orange-600 mt-4">Anything not mentioned in the inclusions is excluded.</p>
+                  </div>
+                )}
+              </div>
+            )}
+          </Accordion>
+
+          {/* DAY-WISE SCHEDULE ACCORDION */}
+          <Accordion 
+            title="Day-wise Schedule" 
+            empty={!quote.itinerary?.days?.length} 
+            emptyMessage="Day-wise schedule not provided"
+            defaultOpen={true}
+          >
+            {quote.itinerary?.days?.length > 0 && (
+              <div className="space-y-6">
                 {quote.itinerary.days.map((day) => (
-                  <div key={day.id} className="flex gap-4">
-                    <div className="flex flex-col items-center mt-1">
-                      <div className="w-10 h-10 rounded-full bg-accent text-white flex items-center justify-center font-bold">{day.dayNumber}</div>
-                      <div className="w-px h-full bg-border mt-2"></div>
+                  <div key={day.id} className="flex gap-6 border border-border rounded-lg p-5 bg-white shadow-sm">
+                    <div className="w-[100px] shrink-0 border-r border-border pr-4 text-center">
+                      <div className="text-[14px] font-bold text-blue-600 mb-1">{day.dayNumber}{day.dayNumber===1?'st':day.dayNumber===2?'nd':day.dayNumber===3?'rd':'th'} Day</div>
+                      <div className="text-[11px] font-semibold text-foreground">{day.weekday}</div>
+                      <div className="text-[13px] font-bold text-foreground">{day.date.split(' ').slice(0,2).join(' ')}</div>
                     </div>
-                    <div className="pb-6">
-                      <h4 className="font-bold text-[15px] mb-2">{day.title}</h4>
-                      <p className="text-[13px] leading-relaxed text-muted-foreground whitespace-pre-line">{day.description}</p>
+                    <div>
+                      <h4 className="font-bold text-[16px] mb-2">{day.title || 'Itinerary Schedule'}</h4>
+                      <div className="text-[13px] leading-relaxed text-muted-foreground whitespace-pre-line">{day.description || 'No description provided.'}</div>
                     </div>
                   </div>
                 ))}
-             </div>
-          </div>
-
-        </div>
-
-        {/* Right Sidebar - Pricing & Customer info */}
-        <div className="space-y-6">
-          <div className="card-surface p-5 space-y-4 border-t-4 border-t-emerald-500">
-            <h3 className="font-bold text-[16px] border-b border-border/50 pb-2 flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-500"/> Pricing Details</h3>
-            <div className="space-y-2.5 text-[14px]">
-              <div className="flex justify-between text-muted-foreground"><span>Total Cost Price</span><span>{curr}{quote.pricing.totals.costPrice.toLocaleString()}</span></div>
-              <div className="flex justify-between text-muted-foreground"><span>GST ({quote.pricing.gstPercent}%)</span><span>{curr}{quote.pricing.totals.gst.toLocaleString()}</span></div>
-              <div className="pt-3 mt-1 border-t border-border flex justify-between font-bold text-[18px]">
-                <span>Total Package</span>
-                <span className="text-emerald-600">{curr}{quote.pricing.totals.sellingPrice.toLocaleString()}</span>
               </div>
-            </div>
-          </div>
+            )}
+          </Accordion>
 
-          <div className="card-surface p-5 space-y-4">
-            <h3 className="font-bold text-[15px] border-b border-border/50 pb-2">Customer Details</h3>
-            <div className="space-y-3 text-[13px]">
-              <div><span className="text-muted-foreground block text-[11px] uppercase">Name</span><span className="font-medium">{quote.customerDetails.name}</span></div>
-              <div><span className="text-muted-foreground block text-[11px] uppercase">Phone</span><span className="font-medium">{quote.customerDetails.phone}</span></div>
-              <div><span className="text-muted-foreground block text-[11px] uppercase">Email</span><span className="font-medium">{quote.customerDetails.email || "—"}</span></div>
-              <div><span className="text-muted-foreground block text-[11px] uppercase">City</span><span className="font-medium">{quote.customerDetails.city || "—"}</span></div>
-            </div>
+          <div className="mt-12 pt-8 border-t border-border">
+            <Button 
+              className="bg-blue-600 hover:bg-blue-700 text-white font-bold h-10 px-6 text-[14px]"
+              onClick={() => router.push(`/leads/${lead.id}/quote/${quoteId}/itinerary`)}
+            >
+              Edit Inclusions/Exclusions and Itinerary
+            </Button>
           </div>
+          
         </div>
       </div>
-
-      <ShareQuoteModal open={shareOpen} onOpenChange={setShareOpen} quote={quote} leadName={lead.name} />
       
-      {/* Hidden Div for PDF Generation */}
-      <div id="quote-pdf-content" style={{ display: 'none', padding: '40px', fontFamily: 'sans-serif', color: '#1a1a1a', backgroundColor: '#ffffff' }}>
-         <div style={{ borderBottom: '2px solid #ea580c', paddingBottom: '20px', marginBottom: '30px' }}>
-            <h1 style={{ color: '#ea580c', margin: 0 }}>EXPERIENCE MY INDIA</h1>
-            <p style={{ margin: '5px 0 0 0', color: '#666' }}>Your Premium Travel Partner</p>
-         </div>
-
-         <h2 style={{ fontSize: '24px', marginBottom: '10px' }}>Travel Quotation</h2>
-         <p><b>Prepared For:</b> {quote.customerDetails.name}</p>
-         <p><b>Destination:</b> {quote.tripDetails.destination} ({quote.tripDetails.totalNights}N / {quote.tripDetails.totalDays}D)</p>
-
-         <h3 style={{ borderBottom: '1px solid #ccc', marginTop: '30px', paddingBottom: '5px' }}>Pricing Summary</h3>
-         <p><b>Total Package Cost:</b> {curr}{quote.pricing.totals.sellingPrice.toLocaleString()} (Including GST)</p>
-         
-         <h3 style={{ borderBottom: '1px solid #ccc', marginTop: '30px', paddingBottom: '5px' }}>Accommodations</h3>
-         <ul>
-           {quote.services.hotels.map(h => <li key={h.id} style={{marginBottom: '8px'}}><b>{h.name}</b> ({h.stars}) - {h.nights} Nights - {h.roomType} - {h.mealPlan}</li>)}
-         </ul>
-
-         <h3 style={{ borderBottom: '1px solid #ccc', marginTop: '30px', paddingBottom: '5px' }}>Itinerary</h3>
-         {quote.itinerary.days.map(d => (
-            <div key={d.id} style={{marginBottom: '20px'}}>
-              <h4 style={{ margin: '0 0 5px 0', color: '#ea580c' }}>Day {d.dayNumber}: {d.title}</h4>
-              <p style={{ margin: 0, color: '#444', fontSize: '14px', lineHeight: '1.5', whiteSpace: 'pre-line' }}>{d.description}</p>
-            </div>
-         ))}
-
-         <h3 style={{ borderBottom: '1px solid #ccc', marginTop: '30px', paddingBottom: '5px' }}>Terms & Conditions</h3>
-         <p style={{ whiteSpace: 'pre-line', fontSize: '12px', color: '#666' }}>{quote.itinerary.terms}</p>
-      </div>
-    </AppShell>
+      <ShareQuoteModal open={shareOpen} onOpenChange={setShareOpen} quote={quote} leadName={lead.name} leadId={lead.id} />
+    </div>
   );
-};
-
-export default QuoteDetails;
+}

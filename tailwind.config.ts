@@ -9,8 +9,10 @@ export default {
     container: { center: true, padding: "2rem", screens: { "2xl": "1400px" } },
     extend: {
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
-        display: ['"Instrument Serif"', 'ui-serif', 'Georgia', 'serif'],
+        sans: ['var(--font-inter)', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['var(--font-outfit)', 'ui-serif', 'Georgia', 'serif'],
+        playfair: ['var(--font-playfair)', 'serif'],
+        cormorant: ['var(--font-cormorant)', 'serif'],
       },
       colors: {
         border: "hsl(var(--border))",

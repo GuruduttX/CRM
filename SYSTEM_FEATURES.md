@@ -35,6 +35,24 @@ The system is built on a strict hierarchical model to ensure data integrity and 
 2.  **Smart Auto-Assignment:** 
     - The system identifies "Available" executives with the lowest workload (Cap: 5 leads).
     - It assigns the lead instantly, updating the ledger with `(Auto-assigned to [Name])`.
+    - Customizable exclusions list
+    - Important notes & terms standard injection
+    - PDF Generation with html2pdf (client-side rendering only)
+    - Built-in direct share to WhatsApp Web with pre-formatted Markdown text
+    - Embedded Email Sharing
+
+### Premium UI/UX & Global Navigation
+- Fully implemented Framer Motion page transitions and list animations.
+- Intelligent Global Command Menu (Cmd+K / Ctrl+K) for instant route navigation and recent lead access.
+- Sophisticated Glassmorphism design system for Sidebar and fixed elements using tailwind `backdrop-blur`.
+
+### Advanced Sembark-Style Hotels Module
+- Dedicated multi-select stay nights calendar mapper.
+- Complex Occupancy Calculator supporting /Room (2P), /AWEB, /CWEB, /CNB quantities and pricing.
+- Day-wise pricing grid matrix displaying exactly when charges apply.
+- "Given Price" warning modal for granular per-pax adjustments.
+- Automated Hotel Special Inclusions engine mapped natively to the accommodation total summary.
+
 3.  **Manual Fallback:** If everyone is "Busy," the lead enters the **Unassigned Pool**, triggering a critical alert to Leaders.
 
 ### **Phase B: Interaction & "Call Shield"**

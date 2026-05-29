@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, UserCog, Plug, BarChart3, Bell, Workflow, ShieldCheck, Settings, MessageSquare, User } from "lucide-react";
+import { LayoutDashboard, Users, UserCog, Plug, BarChart3, Bell, Workflow, ShieldCheck, Settings, MessageSquare, User, LayoutTemplate } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLeads } from "@/lib/lead-context";
 import { getDashboardPath, useRole } from "@/lib/role-context";
@@ -13,6 +13,7 @@ const items = [
   { to: "/leads", icon: Users, label: "Leads" },
   { to: "/employees", icon: UserCog, label: "Employees" },
   { to: "/integrations", icon: Plug, label: "Integrations" },
+  { to: "/templates", icon: LayoutTemplate, label: "Templates" },
   { to: "/automation", icon: Workflow, label: "Automation" },
   { to: "/reports", icon: BarChart3, label: "Reports" },
   { to: "/audit", icon: ShieldCheck, label: "Audit & Tracking" },
@@ -31,6 +32,7 @@ export function Sidebar() {
 
   const filteredItems = items.filter(it => {
     if (it.label === "Employees" && role === "Sales Executive") return false;
+    if (it.label === "Templates" && role === "Sales Executive") return false;
     if (it.label === "Integrations" && role !== "Admin / Owner") return false;
     if (it.label === "Automation" && role !== "Admin / Owner") return false;
     if (it.label === "Audit & Tracking" && role === "Sales Executive") return false;
@@ -39,7 +41,7 @@ export function Sidebar() {
   });
 
   return (
-    <aside className="hidden md:flex w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground border-r border-sidebar-border overflow-hidden">
+    <aside className="hidden md:flex w-64 shrink-0 flex-col bg-sidebar/95 backdrop-blur-xl text-sidebar-foreground border-r border-white/5 overflow-hidden z-20 shadow-2xl relative">
       <div className="px-5 pt-5 pb-6">
         <div className="flex items-center gap-2.5">
           <div className="h-8 w-8 rounded-md bg-sidebar-primary flex items-center justify-center text-sidebar-primary-foreground font-bold text-sm">
@@ -93,11 +95,20 @@ export function Sidebar() {
       <div className="px-3 pb-3">
         <Link
           href="/settings"
-          className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-white"
+          className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-white transition-colors"
         >
           <Settings className="h-4 w-4" />
           Settings
         </Link>
+        <button 
+          className="w-full mt-2 flex justify-between items-center bg-sidebar-accent/30 hover:bg-sidebar-accent/60 border border-white/5 rounded-md px-3 py-1.5 text-[11px] text-sidebar-foreground/70 transition-colors"
+          onClick={() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true }))}
+        >
+          <span>Search CRM...</span>
+          <div className="flex items-center gap-1 font-mono text-[10px] bg-sidebar-background/50 px-1.5 py-0.5 rounded border border-white/5">
+            <span>⌘</span><span>K</span>
+          </div>
+        </button>
       </div>
     </aside>
   );

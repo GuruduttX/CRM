@@ -81,58 +81,111 @@ export interface Lead {
   quotes?: Quote[];
 }
 
+export interface HotelNightPricing {
+  date: string;
+  roomPrice: number;
+  awebPrice: number;
+  cwebPrice: number;
+  cnbPrice: number;
+}
+
+export interface HotelSpecialInclusion {
+  id: string;
+  service: string;
+  hotelId: string;
+  night: string;
+  totalPrice: number;
+  comments: string;
+}
+
 export interface HotelService {
   id: string;
+  stayNights: string[];
   name: string;
   city: string;
   stars: string;
-  nights: number;
-  roomType: string;
   mealPlan: string;
-  rooms: number;
-  paxPerRoom: { adults: number; cwb: number; cnb: number; extraBed: number };
-  costPrice: number;
-  sellingPrice: number;
-  gst: number;
-  markupPercent: number;
-  extras: { driverRoom: boolean; decoration: boolean; extraMattress: boolean };
+  roomType: string;
+  occupancy: {
+    paxPerRoom: number;
+    noOfRooms: number;
+    aweb: number;
+    cweb: number;
+    cnb: number;
+  };
+  pricingDetails: HotelNightPricing[];
+  pricing?: { totalPrice: number; markup?: number };
+}
+
+export interface TransportPricing {
+  id: string;
+  type: string;
+  qty: number;
+  rate: number | null; // null represents N/A
+  given: number; // final selling price
+  totalPrice?: number;
+  markup?: number;
 }
 
 export interface TransportService {
   id: string;
-  serviceDays: number;
-  pickup: string;
-  drop: string;
-  cabType: string;
+  days: string[]; // array of availableNight IDs
+  serviceLocations: string;
   serviceType: string;
   startTime: string;
   duration: string;
-  vendor: string;
-  costPrice: number;
-  sellingPrice: number;
-  driverAllowance: boolean;
-  tollIncluded: boolean;
-  parkingIncluded: boolean;
+  pricing: TransportPricing[];
+  comments: string;
+}
+
+export interface ExtraTransportService {
+  id: string;
+  service: string;
+  totalPrice: number;
+  day: string;
+  comments: string;
+}
+
+export type FlightTripType = "Round Trip" | "One Way" | "Multi City";
+
+export interface FlightHop {
+  id: string;
+  departureAirport: string;
+  departureTerminal: string;
+  departureTime: string; // date + time
+  arrivalAirport: string;
+  arrivalTerminal: string;
+  arrivalTime: string; // date + time
+  flightNumber: string;
+  airline?: string;
+}
+
+export interface FlightSegment {
+  id: string;
+  title: string; // e.g. Onward, Return, Sector 1
+  hops: FlightHop[];
 }
 
 export interface FlightService {
   id: string;
-  airline: string;
-  flightNumber: string;
-  departure: string;
-  arrival: string;
-  pnr: string;
-  fare: number;
-  baggage: string;
+  tripType: FlightTripType;
+  segments: FlightSegment[];
+  travelClass: string;
+  options: string;
+  travellers: { adults: number; children: number; infants: number };
+  costPrice: number;
+  sellingPrice: number;
+  comments: string;
+  pricing?: { totalPrice: number; markup?: number };
 }
 
 export interface ExtraService {
   id: string;
-  name: string;
-  costPrice: number;
-  sellingPrice: number;
-  vendor: string;
+  serviceName: string;
+  totalPrice: number;
+  dateId: string;
   comments: string;
+  pricing?: { totalPrice: number; markup?: number };
 }
 
 export interface DayItinerary {
@@ -167,28 +220,34 @@ export interface Quote {
   // Step 2
   services: {
     hotels: HotelService[];
+    hotelInclusions: HotelSpecialInclusion[];
     transports: TransportService[];
+    extraTransports: ExtraTransportService[];
     flights: FlightService[];
     extras: ExtraService[];
   };
   pricing: {
-    strategy: "Overall" | "Item Wise";
-    currency: "INR" | "USD";
+    strategy: "Overall" | "Per Person" | "Per Couple" | "Group Pricing" | "Custom";
+    currency: string;
     foc: number;
-    markupType: "Percentage" | "Flat";
-    taxAppliedOn: "Cost" | "Cost + Markup";
+    markupType: "Percentage" | "Fixed Amount";
+    markupValue: number;
+    taxAppliedOn: "Cost Only" | "Markup Only" | "Cost + Markup";
+    gstEnabled: boolean;
     gstPercent: number;
-    roundOff: boolean;
+    rounding: "No rounding" | "Round 1" | "Round 10" | "Round 100" | "Round 1000";
     totals: {
       hotel: number;
       transport: number;
       flight: number;
       extra: number;
       costPrice: number;
+      markupAmount: number;
       gst: number;
       sellingPrice: number;
     };
     internalComments: string;
+    sellingPriceComments: string;
     customerRemarks: string;
   };
 
@@ -199,6 +258,28 @@ export interface Quote {
     days: DayItinerary[];
     importantNotes: string;
     terms: string;
+  };
+  
+  // Template Tags for AI Picker
+  templateTags?: {
+    tripType: string;
+    destinationMood: string;
+    visualTone: string;
+    stateCountry: string;
+  };
+
+  // Editable Studio Itinerary
+  editableItinerary?: {
+    theme: "Luxury Dark" | "Romantic Honeymoon" | "Spiritual Heritage" | "Family Warm" | "Modern Minimal";
+    blocks: {
+      id: string;
+      type: "HeroBanner" | "Overview" | "Pricing" | "DayTimeline" | "Hotels" | "Footer";
+      isVisible: boolean;
+      order: number;
+      data?: any;
+    }[];
+    customNotes: string;
+    version: number;
   };
 }
 
@@ -362,3 +443,29 @@ export const initialStoredFiles: StoredFile[] = [
   { id: "F1", name: "Ayodhya_Itinerary_5D.pdf", url: "https://example.com/ayodhya-5d.pdf", tags: ["Ayodhya", "Family", "5 Days"], uploadedAt: "2024-05-01" },
   { id: "F2", name: "Varanasi_Ghat_Tour.pdf", url: "https://example.com/varanasi.pdf", tags: ["Varanasi", "High Budget"], uploadedAt: "2024-05-02" },
 ];
+
+export interface OfficeDetail {
+  name: string;
+  address: string;
+  phone: string;
+}
+
+export const getRegionalOffices = (destination: string): OfficeDetail[] => {
+  const dest = (destination || "").toLowerCase();
+  const headOffice = { name: "Delhi Head Office", address: "123 Connaught Place, New Delhi 110001", phone: "+91 98765 43210" };
+  
+  if (dest.includes("mathura") || dest.includes("vrindavan")) {
+    return [
+      headOffice,
+      { name: "Mathura Office", address: "45 Krishna Nagar, Mathura", phone: "+91 91234 56789" },
+      { name: "Vrindavan Support Office", address: "12 Iskcon Temple Road, Vrindavan", phone: "+91 91234 56790" }
+    ];
+  } else if (dest.includes("ayodhya") || dest.includes("varanasi")) {
+    return [
+      headOffice,
+      { name: "Ayodhya Office", address: "Ram Path, Ayodhya", phone: "+91 92345 67890" },
+      { name: "Varanasi Office", address: "Dashashwamedh Ghat Road, Varanasi", phone: "+91 92345 67891" }
+    ];
+  }
+  return [headOffice];
+};

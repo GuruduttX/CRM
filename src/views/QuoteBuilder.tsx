@@ -10,7 +10,13 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { ArrowLeft, Plus, Trash2, CheckCircle2 } from "lucide-react";
-import { Quote, HotelService, TransportService, FlightService, ExtraService, DayItinerary } from "@/lib/crm-data";
+import { Quote, HotelService, TransportService, ExtraTransportService, FlightService, ExtraService, DayItinerary, HotelSpecialInclusion } from "@/lib/crm-data";
+import { HotelsModule } from "@/components/crm/quote/HotelsModule";
+import { TransportModule } from "@/components/crm/quote/TransportModule";
+import { FlightsModule } from "@/components/crm/quote/FlightsModule";
+import { ExtrasModule } from "@/components/crm/quote/ExtrasModule";
+import { FinalPricingModule } from "@/components/crm/quote/FinalPricingModule";
+import { useMemo } from "react";
 
 const QuoteBuilder = () => {
   const { id } = useParams<{ id: string }>();
@@ -37,15 +43,48 @@ const QuoteBuilder = () => {
 
   // Services
   const [hotels, setHotels] = useState<HotelService[]>([]);
+  const [hotelInclusions, setHotelInclusions] = useState<HotelSpecialInclusion[]>([]);
   const [transports, setTransports] = useState<TransportService[]>([]);
+  const [extraTransports, setExtraTransports] = useState<ExtraTransportService[]>([]);
   const [flights, setFlights] = useState<FlightService[]>([]);
   const [extras, setExtras] = useState<ExtraService[]>([]);
   
+  const [showStep2Errors, setShowStep2Errors] = useState(false);
+  
+  // Compute Available Nights
+  const availableNights = useMemo(() => {
+    if (tripDetails.totalNights <= 0) return [];
+    const baseDate = tripDetails.startDate ? new Date(tripDetails.startDate) : new Date();
+    const nights = [];
+    for (let i = 0; i < tripDetails.totalNights; i++) {
+      const d = new Date(baseDate);
+      d.setDate(baseDate.getDate() + i);
+      const dateStr = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+      const weekday = d.toLocaleDateString('en-GB', { weekday: 'short' });
+      const suffix = (i + 1) === 1 ? 'st' : (i + 1) === 2 ? 'nd' : (i + 1) === 3 ? 'rd' : 'th';
+      nights.push({
+        id: `Night ${i + 1}`,
+        label: tripDetails.startDate ? `${i + 1}${suffix} N (${weekday} ${dateStr})` : `${i + 1}${suffix} N`,
+        dateStr: tripDetails.startDate ? `${dateStr}` : `Night ${i + 1}`,
+      });
+    }
+    return nights;
+  }, [tripDetails.startDate, tripDetails.totalNights]);
+  
   // Pricing
   const [pricing, setPricing] = useState({
-    strategy: "Overall" as "Overall" | "Item Wise", currency: "INR" as "INR" | "USD", foc: 0,
-    markupType: "Percentage" as "Percentage" | "Flat", taxAppliedOn: "Cost + Markup" as "Cost" | "Cost + Markup", gstPercent: 5, roundOff: true,
-    internalComments: "", customerRemarks: ""
+    strategy: "Overall" as "Overall" | "Per Person" | "Per Couple" | "Group Pricing" | "Custom", 
+    currency: "INR", 
+    foc: 0,
+    markupType: "Percentage" as "Percentage" | "Fixed Amount", 
+    markupValue: 0,
+    taxAppliedOn: "Cost + Markup" as "Cost Only" | "Markup Only" | "Cost + Markup", 
+    gstEnabled: true,
+    gstPercent: 5, 
+    rounding: "Round 1" as "No rounding" | "Round 1" | "Round 10" | "Round 100" | "Round 1000",
+    internalComments: "", 
+    sellingPriceComments: "",
+    customerRemarks: ""
   });
 
   // Itinerary
@@ -58,55 +97,62 @@ const QuoteBuilder = () => {
   if (!lead) return <div>Lead not found</div>;
 
   // Derived Pricing Calculations
-  const calcHotelCost = () => hotels.reduce((acc, h) => acc + (h.costPrice * h.rooms * h.nights), 0);
-  const calcHotelSelling = () => hotels.reduce((acc, h) => acc + (h.sellingPrice * h.rooms * h.nights), 0);
+  const calcHotelCost = () => {
+    return hotels.reduce((acc, h) => {
+      const hotelCost = h.pricingDetails.reduce((hAcc, p) => {
+        return hAcc + (p.roomPrice * h.occupancy.noOfRooms) + 
+                      (p.awebPrice * h.occupancy.aweb) + 
+                      (p.cwebPrice * h.occupancy.cweb) + 
+                      (p.cnbPrice * h.occupancy.cnb);
+      }, 0);
+      return acc + hotelCost;
+    }, 0) + hotelInclusions.reduce((acc, inc) => acc + inc.totalPrice, 0);
+  };
+  const calcHotelSelling = () => calcHotelCost();
   
-  const calcTransportCost = () => transports.reduce((acc, t) => acc + t.costPrice, 0);
-  const calcTransportSelling = () => transports.reduce((acc, t) => acc + t.sellingPrice, 0);
+  const calcTransportSelling = () => {
+    let sum = transports.reduce((acc, t) => acc + t.pricing.reduce((pAcc, p) => pAcc + (p.given * p.qty), 0), 0);
+    sum += extraTransports.reduce((acc, e) => acc + e.totalPrice, 0);
+    return sum;
+  };
+  const calcTransportCost = calcTransportSelling; // Sembark UI simplifies to 'Given' for selling price.
 
-  const calcFlightCost = () => flights.reduce((acc, f) => acc + f.fare, 0);
-  const calcExtraCost = () => extras.reduce((acc, e) => acc + e.costPrice, 0);
+  const calcFlightCost = () => flights.reduce((acc, f) => acc + f.costPrice, 0);
+  const calcFlightSelling = () => flights.reduce((acc, f) => acc + f.sellingPrice, 0);
+  const calcExtraCost = () => extras.reduce((acc, e) => acc + e.totalPrice, 0);
 
   const totalCost = calcHotelCost() + calcTransportCost() + calcFlightCost() + calcExtraCost();
   
-  // Auto Calculate Selling Price based on pricing strategy
-  const calculateFinalPrice = () => {
-    let finalSelling = 0;
-    let gstAmount = 0;
-
-    if (pricing.strategy === "Item Wise") {
-      finalSelling = calcHotelSelling() + calcTransportSelling() + calcFlightCost() + calcExtraCost();
-      // Add general markup if any? User said Item Wise, so markup is already in item.
-    } else {
-      // Overall Strategy
-      finalSelling = totalCost;
-      if (pricing.markupType === "Percentage") {
-        finalSelling += (totalCost * 0.15); // Default 15% markup if not specified? 
-        // Need a field for markup value if overall. Let's add it.
-      }
-    }
-
-    if (pricing.taxAppliedOn === "Cost + Markup") {
-      gstAmount = finalSelling * (pricing.gstPercent / 100);
-    } else {
-      gstAmount = totalCost * (pricing.gstPercent / 100);
-    }
-
-    finalSelling += gstAmount;
-    if (pricing.roundOff) finalSelling = Math.round(finalSelling);
-
-    return { totalCost, gstAmount, finalSelling };
-  };
-
-  const { totalCost: calcTotalCost, gstAmount: calcGst, finalSelling: calcFinalSelling } = calculateFinalPrice();
+  // Auto Calculate Final Price is now handled in FinalPricingModule, we just need totals
+  const totals = useMemo(() => ({
+    hotel: calcHotelCost(),
+    transport: calcTransportCost(),
+    flight: calcFlightCost(),
+    extra: calcExtraCost(),
+    totalCost
+  }), [hotels, transports, extraTransports, flights, extras]);
 
   const handleSaveStep1 = () => {
+    // If total nights is 0, let's bump it to at least 1 so the UI doesn't break
+    if (tripDetails.totalNights <= 0) {
+      setTripDetails(prev => ({ ...prev, totalNights: 1 }));
+    }
     setStep(2);
     toast.success("Customer & Trip Details Saved");
   };
 
   const handleSaveStep2 = () => {
-    // Auto Generate Days based on dates if empty
+    const hasHotelErrors = hotels.some(h => !h.name || h.stayNights.length === 0 || !h.mealPlan || !h.roomType);
+    const hasTransportErrors = transports.some(t => t.days.length === 0 || !t.serviceLocations || !t.serviceType || t.pricing.some(p => !p.type));
+    const hasExtraErrors = extras.some(e => !e.serviceName || !e.totalPrice || !e.dateId);
+    
+    if (hasHotelErrors || hasTransportErrors || hasExtraErrors) {
+      setShowStep2Errors(true);
+      toast.error("Please fill all required fields (marked in red).");
+      return;
+    }
+
+    // Ensure step 3 data is initialized
     if (itineraryDays.length === 0 && tripDetails.totalDays > 0) {
       const days: DayItinerary[] = [];
       for (let i = 1; i <= tripDetails.totalDays; i++) {
@@ -118,11 +164,24 @@ const QuoteBuilder = () => {
       }
       setItineraryDays(days);
     }
+    
     setStep(3);
     toast.success("Costing & Services Saved");
   };
 
   const handleSaveFinal = () => {
+    // Generate default itinerary if missing
+    let finalDays = itineraryDays;
+    if (finalDays.length === 0 && tripDetails.totalDays > 0) {
+      finalDays = [];
+      for (let i = 1; i <= tripDetails.totalDays; i++) {
+        finalDays.push({
+          id: Math.random().toString(), dayNumber: i, date: `Day ${i}`, weekday: "",
+          title: i === 1 ? "Arrival" : i === tripDetails.totalDays ? "Departure" : "Sightseeing",
+          description: "Detailed itinerary for this day."
+        });
+      }
+    }
     const newQuote: Quote = {
       id: `QT-${Math.floor(1000 + Math.random() * 9000)}`,
       createdAt: new Date().toLocaleDateString(),
@@ -131,15 +190,15 @@ const QuoteBuilder = () => {
       tripDetails,
       travellers,
       preferences,
-      services: { hotels, transports, flights, extras },
+      services: { hotels, hotelInclusions, transports, extraTransports, flights, extras },
       pricing: {
         ...pricing,
         totals: {
-          hotel: calcHotelCost(), transport: calcTransportCost(), flight: calcFlightCost(), extra: calcExtraCost(),
-          costPrice: calcTotalCost, gst: calcGst, sellingPrice: calcFinalSelling
+          hotel: totals.hotel, transport: totals.transport, flight: totals.flight, extra: totals.extra,
+          costPrice: totals.totalCost, markupAmount: 0, gst: 0, sellingPrice: totals.totalCost // These will be calc'd properly in PDF
         }
       },
-      itinerary: { inclusions, exclusions, days: itineraryDays, importantNotes, terms }
+      itinerary: { inclusions, exclusions, days: finalDays, importantNotes, terms }
     };
     
     addQuote(lead.id, newQuote);
@@ -231,94 +290,64 @@ const QuoteBuilder = () => {
       )}
 
       {step === 2 && (
-        <div className="flex flex-col lg:flex-row gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <div className="flex-1 space-y-6">
+        <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <div className="w-full space-y-6">
             {/* Hotels Module */}
-            <div className="card-surface overflow-hidden">
-              <div className="bg-secondary/40 px-5 py-4 border-b border-border/50 flex justify-between items-center">
-                <h3 className="font-semibold text-[16px]">Hotels</h3>
-                <Button variant="outline" size="sm" onClick={() => setHotels([...hotels, { id: Math.random().toString(), name: "", city: tripDetails.destination, stars: preferences.hotelPreference, nights: tripDetails.totalNights, roomType: "Standard", mealPlan: preferences.mealPreference, rooms: 1, paxPerRoom: { adults: 2, cwb: 0, cnb: 0, extraBed: 0 }, costPrice: 0, sellingPrice: 0, gst: 0, markupPercent: 15, extras: { driverRoom: false, decoration: false, extraMattress: false } }])}><Plus className="h-4 w-4 mr-1.5" /> Add Hotel</Button>
-              </div>
-              <div className="p-5 space-y-5">
-                {hotels.length === 0 && <div className="text-center py-6 text-muted-foreground text-sm">No hotels added yet.</div>}
-                {hotels.map((hotel, index) => (
-                  <div key={hotel.id} className="p-4 border border-border/50 rounded-lg bg-background/50 relative group">
-                    <button onClick={() => setHotels(hotels.filter((_, i) => i !== index))} className="absolute right-3 top-3 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition"><Trash2 className="h-4 w-4" /></button>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                      <div className="space-y-1.5 md:col-span-2"><Label>Hotel Name</Label><Input value={hotel.name} onChange={e => { const h = [...hotels]; h[index].name = e.target.value; setHotels(h); }} placeholder="Enter hotel name" /></div>
-                      <div className="space-y-1.5"><Label>City</Label><Input value={hotel.city} onChange={e => { const h = [...hotels]; h[index].city = e.target.value; setHotels(h); }} /></div>
-                      <div className="space-y-1.5"><Label>Nights</Label><Input type="number" value={hotel.nights} onChange={e => { const h = [...hotels]; h[index].nights = parseInt(e.target.value)||0; setHotels(h); }} /></div>
-                      
-                      <div className="space-y-1.5"><Label>Cost Price / Night</Label><Input type="number" value={hotel.costPrice} onChange={e => { const h = [...hotels]; h[index].costPrice = parseInt(e.target.value)||0; setHotels(h); }} /></div>
-                      <div className="space-y-1.5"><Label>Selling Price / Night</Label><Input type="number" value={hotel.sellingPrice} onChange={e => { const h = [...hotels]; h[index].sellingPrice = parseInt(e.target.value)||0; setHotels(h); }} /></div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <HotelsModule 
+              hotels={hotels} 
+              setHotels={setHotels} 
+              hotelInclusions={hotelInclusions} 
+              setHotelInclusions={setHotelInclusions} 
+              availableNights={availableNights}
+              showErrors={showStep2Errors}
+            />
 
             {/* Transport Module */}
-            <div className="card-surface overflow-hidden">
-              <div className="bg-secondary/40 px-5 py-4 border-b border-border/50 flex justify-between items-center">
-                <h3 className="font-semibold text-[16px]">Transport</h3>
-                <Button variant="outline" size="sm" onClick={() => setTransports([...transports, { id: Math.random().toString(), serviceDays: tripDetails.totalDays, pickup: "", drop: "", cabType: preferences.transportPreference, serviceType: "Point to Point", startTime: "09:00 AM", duration: "", vendor: "", costPrice: 0, sellingPrice: 0, driverAllowance: true, tollIncluded: true, parkingIncluded: true }])}><Plus className="h-4 w-4 mr-1.5" /> Add Cab</Button>
-              </div>
-              <div className="p-5 space-y-5">
-                {transports.length === 0 && <div className="text-center py-6 text-muted-foreground text-sm">No transport added yet.</div>}
-                {transports.map((t, index) => (
-                  <div key={t.id} className="p-4 border border-border/50 rounded-lg bg-background/50 relative group">
-                    <button onClick={() => setTransports(transports.filter((_, i) => i !== index))} className="absolute right-3 top-3 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition"><Trash2 className="h-4 w-4" /></button>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                      <div className="space-y-1.5 md:col-span-2"><Label>Cab Type / Route</Label><Input value={t.cabType} onChange={e => { const tr = [...transports]; tr[index].cabType = e.target.value; setTransports(tr); }} placeholder="E.g. Innova Crysta for 5 Days" /></div>
-                      <div className="space-y-1.5"><Label>Cost Price</Label><Input type="number" value={t.costPrice} onChange={e => { const tr = [...transports]; tr[index].costPrice = parseInt(e.target.value)||0; setTransports(tr); }} /></div>
-                      <div className="space-y-1.5"><Label>Selling Price</Label><Input type="number" value={t.sellingPrice} onChange={e => { const tr = [...transports]; tr[index].sellingPrice = parseInt(e.target.value)||0; setTransports(tr); }} /></div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+            <div className="card-surface p-6 space-y-6">
+              <TransportModule 
+                transports={transports} 
+                setTransports={setTransports} 
+                extraTransports={extraTransports} 
+                setExtraTransports={setExtraTransports} 
+                availableNights={availableNights}
+                showErrors={showStep2Errors}
+              />
+            </div>
+            {/* Flights Module */}
+            <div className="card-surface p-6 space-y-6">
+              <FlightsModule 
+                flights={flights} 
+                setFlights={setFlights} 
+                showErrors={showStep2Errors}
+              />
+            </div>
+
+            {/* Extras Module */}
+            <div className="card-surface p-6 space-y-6">
+              <ExtrasModule 
+                extras={extras}
+                setExtras={setExtras}
+                availableNights={availableNights}
+                showErrors={showStep2Errors}
+              />
             </div>
           </div>
-
-          {/* Sticky Price Breakdown (Sembark style) */}
-          <div className="w-full lg:w-[350px] shrink-0">
-            <div className="sticky top-6 space-y-4">
-              <div className="card-surface p-5 bg-gradient-to-br from-card to-accent/5 border-accent/20">
-                <h3 className="font-bold text-[17px] mb-4 text-foreground/90 flex items-center gap-2"><CheckCircle2 className="h-5 w-5 text-accent"/> Pricing Summary</h3>
-                
-                <div className="space-y-3 text-[14px]">
-                  <div className="flex justify-between items-center"><span className="text-muted-foreground">Hotels Total</span><span className="font-medium text-foreground">₹{calcHotelCost().toLocaleString()}</span></div>
-                  <div className="flex justify-between items-center"><span className="text-muted-foreground">Transport Total</span><span className="font-medium text-foreground">₹{calcTransportCost().toLocaleString()}</span></div>
-                  <div className="flex justify-between items-center"><span className="text-muted-foreground">Flights Total</span><span className="font-medium text-foreground">₹{calcFlightCost().toLocaleString()}</span></div>
-                  <div className="flex justify-between items-center"><span className="text-muted-foreground">Extras Total</span><span className="font-medium text-foreground">₹{calcExtraCost().toLocaleString()}</span></div>
-                  <div className="border-t border-border/60 my-2 pt-2"></div>
-                  <div className="flex justify-between items-center"><span className="text-muted-foreground">Total Cost Price</span><span className="font-semibold text-foreground">₹{calcTotalCost.toLocaleString()}</span></div>
-                  <div className="flex justify-between items-center text-accent"><span className="text-accent/80">GST ({pricing.gstPercent}%)</span><span className="font-medium">₹{calcGst.toLocaleString()}</span></div>
-                  
-                  <div className="mt-4 pt-4 border-t border-accent/20">
-                    <div className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">Final Package Price</div>
-                    <div className="text-[32px] font-bold text-foreground leading-none">₹{calcFinalSelling.toLocaleString()}</div>
-                  </div>
-                </div>
-
-                <Button onClick={handleSaveStep2} className="w-full mt-6 h-12 text-[15px] font-medium bg-emerald-600 hover:bg-emerald-700 shadow-md">Save & Build Itinerary</Button>
-              </div>
-
-              <div className="card-surface p-5 space-y-4">
-                <h3 className="font-semibold text-[14px] text-muted-foreground">Settings</h3>
-                <div className="space-y-1.5">
-                  <Label>Strategy</Label>
-                  <Select value={pricing.strategy} onValueChange={(v:any) => setPricing({...pricing, strategy: v})}>
-                    <SelectTrigger><SelectValue/></SelectTrigger>
-                    <SelectContent><SelectItem value="Overall">Overall Pricing</SelectItem><SelectItem value="Item Wise">Item Wise Pricing</SelectItem></SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label>GST %</Label>
-                  <Input type="number" value={pricing.gstPercent} onChange={e => setPricing({...pricing, gstPercent: parseFloat(e.target.value)||0})} />
-                </div>
-              </div>
-            </div>
-          </div>
+          
+          <FinalPricingModule 
+            pricing={pricing}
+            setPricing={setPricing}
+            totals={totals}
+            hotels={hotels}
+            flights={flights}
+            transports={transports}
+            extraTransports={extraTransports}
+            extras={extras}
+            availableNights={availableNights}
+            tripDetails={tripDetails}
+            travellers={travellers}
+            onSaveQuote={handleSaveFinal}
+            onCancel={() => router.push(`/leads/${lead.id}`)}
+          />
         </div>
       )}
 
