@@ -574,7 +574,7 @@ export function FinalPricingModule({
         {/* 7. Action Buttons */}
         <div className="flex items-center gap-4 pt-4">
           <Button onClick={onSaveQuote} className="h-12 px-8 text-[15px] font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-md">
-            Save Quote
+            Save & Continue to Itinerary
           </Button>
           <Button variant="outline" onClick={onCancel} className="h-12 px-8 text-[15px] font-semibold">
             Cancel

@@ -190,7 +190,33 @@ const QuoteBuilder = () => {
       tripDetails,
       travellers,
       preferences,
-      services: { hotels, hotelInclusions, transports, extraTransports, flights, extras },
+      services: { 
+        hotels: hotels.map(h => ({
+          ...h,
+          pricing: {
+            totalPrice: h.pricingDetails.reduce((a, p) => a + (p.roomPrice * h.occupancy.noOfRooms) + (p.awebPrice * h.occupancy.aweb) + (p.cwebPrice * h.occupancy.cweb) + (p.cnbPrice * h.occupancy.cnb), 0),
+            markup: 0
+          }
+        })), 
+        hotelInclusions, 
+        transports: transports.map(t => ({
+          ...t,
+          pricing: t.pricing.map(p => ({
+            ...p,
+            totalPrice: p.totalPrice ?? (p.given * p.qty),
+            markup: p.markup ?? 0
+          }))
+        })), 
+        extraTransports, 
+        flights: flights.map(f => ({
+          ...f,
+          pricing: { totalPrice: f.costPrice, markup: 0 }
+        })), 
+        extras: extras.map(e => ({
+          ...e,
+          pricing: { totalPrice: e.totalPrice, markup: 0 }
+        })) 
+      },
       pricing: {
         ...pricing,
         totals: {
@@ -345,7 +371,7 @@ const QuoteBuilder = () => {
             availableNights={availableNights}
             tripDetails={tripDetails}
             travellers={travellers}
-            onSaveQuote={handleSaveFinal}
+            onSaveQuote={handleSaveStep2}
             onCancel={() => router.push(`/leads/${lead.id}`)}
           />
         </div>

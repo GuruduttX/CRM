@@ -22,6 +22,9 @@ export const ShareQuoteModal = ({ open, onOpenChange, quote, leadName, leadId }:
   const startDateStr = quote.tripDetails.startDate ? new Date(quote.tripDetails.startDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Flexible';
   const paxStr = `${quote.travellers.adults} Adults${quote.travellers.children > 0 ? `, ${quote.travellers.children} Kids` : ''}`;
 
+  const getHotelPrice = (h: any) => h.pricing?.totalPrice ?? h.pricingDetails.reduce((a: number, p: any) => a + p.roomPrice * h.occupancy.noOfRooms + p.awebPrice * h.occupancy.aweb + p.cwebPrice * h.occupancy.cweb + p.cnbPrice * h.occupancy.cnb, 0);
+
+
   const whatsappMessage = useMemo(() => {
     let msg = `Hi ${quote.customerDetails.name},\n\n`;
     msg += `Greetings from Experience My India.\n\n`;
@@ -347,8 +350,8 @@ export const ShareQuoteModal = ({ open, onOpenChange, quote, leadName, leadId }:
                               </td>
                               {priceBreakup && (
                                 <td className="py-3 px-3 align-top">
-                                  <div className="text-[12px]">{((h.pricing.totalPrice + (h.pricing.markup || 0)) / h.stayNights.length / h.occupancy.noOfRooms).toLocaleString()} Per Room x {h.occupancy.noOfRooms} Rooms</div>
-                                  <div className="font-bold mt-1">Total: {h.pricing.totalPrice.toLocaleString()}</div>
+                                  <div className="text-[12px]">{((getHotelPrice(h) + (h.pricing?.markup || 0)) / h.stayNights.length / h.occupancy.noOfRooms).toLocaleString()} Per Room x {h.occupancy.noOfRooms} Rooms</div>
+                                  <div className="font-bold mt-1">Total: {(getHotelPrice(h) + (h.pricing?.markup || 0)).toLocaleString()}</div>
                                 </td>
                               )}
                             </tr>

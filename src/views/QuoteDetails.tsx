@@ -39,6 +39,11 @@ export default function QuoteDetails() {
   const quote = lead?.quotes?.find(q => q.id === quoteId);
   const [shareOpen, setShareOpen] = useState(false);
 
+  const getHotelPrice = (h: any) => h.pricing?.totalPrice ?? h.pricingDetails.reduce((a: number, p: any) => a + p.roomPrice * h.occupancy.noOfRooms + p.awebPrice * h.occupancy.aweb + p.cwebPrice * h.occupancy.cweb + p.cnbPrice * h.occupancy.cnb, 0);
+  const getFlightPrice = (f: any) => f.pricing?.totalPrice ?? f.costPrice;
+  const getTransportPrice = (t: any) => t.pricing.reduce((a: number, b: any) => a + (b.totalPrice ?? (b.given * b.qty)), 0);
+  const getExtraPrice = (ex: any) => ex.pricing?.totalPrice ?? ex.totalPrice;
+
   if (!lead || !quote) return <div>Quote not found</div>;
 
   const isINR = quote.pricing.currency === "INR";
@@ -160,7 +165,7 @@ export default function QuoteDetails() {
                           <div className="text-muted-foreground text-[12px]">{quote.travellers.adults + quote.travellers.children} Pax</div>
                         </td>
                         <td className="px-5 py-4 align-top text-right">
-                          <div className="font-bold text-[13px]">{curr} {(h.pricing.totalPrice + (h.pricing.markup || 0)).toLocaleString()}</div>
+                          <div className="font-bold text-[13px]">{curr} {(getHotelPrice(h) + (h.pricing?.markup || 0)).toLocaleString()}</div>
                           <div className="text-muted-foreground text-[11px]">/ N/A</div>
                         </td>
                       </tr>
@@ -214,7 +219,7 @@ export default function QuoteDetails() {
                           ))}
                         </td>
                         <td className="px-5 py-4 align-top font-medium">{f.travelClass}</td>
-                        <td className="px-5 py-4 align-top text-right font-bold">{curr} {(f.pricing.totalPrice + (f.pricing.markup || 0)).toLocaleString()}</td>
+                        <td className="px-5 py-4 align-top text-right font-bold">{curr} {(getFlightPrice(f) + (f.pricing?.markup || 0)).toLocaleString()}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -246,7 +251,7 @@ export default function QuoteDetails() {
                         <td className="px-5 py-4 align-top font-bold text-[14px]">{t.pricing.map(p => `${p.qty}x ${p.type}`).join(', ')}</td>
                         <td className="px-5 py-4 align-top font-medium">{t.serviceLocations} <span className="text-muted-foreground ml-1">({t.serviceType})</span></td>
                         <td className="px-5 py-4 align-top text-muted-foreground">{t.days.map(d => d.replace('day_', 'D')).join(', ')}</td>
-                        <td className="px-5 py-4 align-top text-right font-bold">{curr} {(t.pricing.reduce((a,b)=>a+(b.totalPrice+b.markup), 0)).toLocaleString()}</td>
+                        <td className="px-5 py-4 align-top text-right font-bold">{curr} {(getTransportPrice(t) + t.pricing.reduce((a: number, b: any) => a + (b.markup || 0), 0)).toLocaleString()}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -278,7 +283,7 @@ export default function QuoteDetails() {
                         <td className="px-5 py-4 align-top font-bold text-[14px]">{ex.serviceName}</td>
                         <td className="px-5 py-4 align-top font-medium">Day {ex.dateId.replace('night_', '').replace('day_', '')}</td>
                         <td className="px-5 py-4 align-top text-muted-foreground">{ex.comments || '--'}</td>
-                        <td className="px-5 py-4 align-top text-right font-bold">{curr} {(ex.pricing.totalPrice + ex.pricing.markup).toLocaleString()}</td>
+                        <td className="px-5 py-4 align-top text-right font-bold">{curr} {(getExtraPrice(ex) + (ex.pricing?.markup || 0)).toLocaleString()}</td>
                       </tr>
                     ))}
                   </tbody>
