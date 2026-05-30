@@ -43,9 +43,16 @@ export const ShareQuoteModal = ({ open, onOpenChange, quote, leadName, leadId }:
     if (quote.services.hotels.length > 0) {
       msg += `🏨 *Hotels*\n----------\n`;
       quote.services.hotels.forEach(h => {
-        msg += `*Night ${h.stayNights.map((n: string) => n.replace('night_', '')).join(', ')}* at *${h.city}*\n`;
+        msg += `*Night ${h.stayNights.map((n: string) => n.replace(/night_/i, '').replace(/night\s*/i, '').trim()).join(', ')}* at *${h.city}*\n`;
         msg += `Hotel ${h.name} (${h.stars} Star)\n`;
-        msg += `${h.mealPlan} • ${h.occupancy.noOfRooms} ${h.roomType}\n\n`;
+        msg += `${h.mealPlan} • ${h.occupancy.noOfRooms} ${h.roomType}\n`;
+        
+        // Add extra hotel services if any
+        const hInclusions = quote.services.hotelInclusions?.filter(hi => hi.hotelId === h.id);
+        if (hInclusions && hInclusions.length > 0) {
+          msg += `+ Extra Services: ${hInclusions.map(hi => hi.service).join(', ')}\n`;
+        }
+        msg += `\n`;
       });
     }
 
@@ -351,10 +358,16 @@ export const ShareQuoteModal = ({ open, onOpenChange, quote, leadName, leadId }:
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border">
-                          {quote.services.hotels.map(h => (
+                          {quote.services.hotels.map(h => {
+                            const hInclusions = quote.services.hotelInclusions?.filter(hi => hi.hotelId === h.id) || [];
+                            const inclusionsPrice = hInclusions.reduce((sum, hi) => sum + (hi.totalPrice || 0), 0);
+                            const baseHotelPrice = getHotelPrice(h) + (h.pricing?.markup || 0);
+                            const totalWithInclusions = baseHotelPrice + inclusionsPrice;
+
+                            return (
                             <tr key={h.id}>
                               <td className="py-3 px-3 align-top leading-relaxed whitespace-pre-wrap">
-                                {h.stayNights.map((n: string) => 'Night ' + n.replace('night_', '')).join('\n')}
+                                {h.stayNights.map((n: string) => 'Night ' + n.replace(/night_/i, '').replace(/night\s*/i, '').trim()).join('\n')}
                               </td>
                               <td className="py-3 px-3 align-top font-bold">{h.city}</td>
                               <td className="py-3 px-3 align-top">
@@ -365,15 +378,23 @@ export const ShareQuoteModal = ({ open, onOpenChange, quote, leadName, leadId }:
                               <td className="py-3 px-3 align-top">
                                 <div className="font-bold">{h.occupancy.noOfRooms} {h.roomType}</div>
                                 <div className="text-[11px] text-muted-foreground">{quote.travellers.adults + quote.travellers.children} Pax</div>
+                                {hInclusions.length > 0 && (
+                                  <div className="text-[12px] mt-2 text-emerald-700 font-semibold">
+                                    + {hInclusions.map(hi => hi.service).join(', ')}
+                                  </div>
+                                )}
                               </td>
                               {priceBreakup && (
                                 <td className="py-3 px-3 align-top">
-                                  <div className="text-[12px]">{((getHotelPrice(h) + (h.pricing?.markup || 0)) / h.stayNights.length / h.occupancy.noOfRooms).toLocaleString()} Per Room x {h.occupancy.noOfRooms} Rooms</div>
-                                  <div className="font-bold mt-1">Total: {(getHotelPrice(h) + (h.pricing?.markup || 0)).toLocaleString()}</div>
+                                  <div className="text-[12px]">{(baseHotelPrice / h.stayNights.length / h.occupancy.noOfRooms).toLocaleString()} Per Room x {h.occupancy.noOfRooms} Rooms</div>
+                                  {hInclusions.length > 0 && (
+                                    <div className="text-[12px] mt-1 text-emerald-700">+ {inclusionsPrice.toLocaleString()} (Services)</div>
+                                  )}
+                                  <div className="font-bold mt-1">Total: {totalWithInclusions.toLocaleString()}</div>
                                 </td>
                               )}
                             </tr>
-                          ))}
+                          )})}
                         </tbody>
                         {!priceBreakup && !hideTotal && (
                           <tfoot className="bg-muted/10">
@@ -527,6 +548,64 @@ export const ShareQuoteModal = ({ open, onOpenChange, quote, leadName, leadId }:
                       <div className="border border-border p-4">
                         <div className="inline-block bg-yellow-200 text-yellow-900 px-3 py-1 text-[13px] font-bold mb-2 rounded-sm">Prices ({curr})</div>
                         <div className="text-[15px]"><strong>Total: {quote.pricing.totals.sellingPrice.toLocaleString()} /-</strong> <em className="text-[12px] opacity-70">(including GST)</em></div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Day-wise Itinerary */}
+                  {!removeItinerary && quote.itinerary?.days?.length > 0 && (
+                    <div className="mb-8">
+                      <div className="bg-[#fbcfe8] text-center py-2 font-bold text-[#831843] border border-border border-b-0">Day-wise Itinerary</div>
+                      <div className="border border-border p-4">
+                        {quote.itinerary.days.map(day => (
+                          <div key={day.id} className="mb-4 last:mb-0 pb-4 border-b border-border/30 last:border-0">
+                            <div className="font-bold text-[14px] text-[#831843] mb-1">
+                              Day {day.dayNumber}: {day.title}
+                            </div>
+                            <div className="text-[13px] text-muted-foreground mb-2">
+                              {day.date.split(' ').slice(0, 2).join(' ')} • {day.weekday}
+                            </div>
+                            <div className="text-[13px] leading-relaxed whitespace-pre-wrap">
+                              {day.description}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Inclusions & Exclusions */}
+                  {!removeItinerary && (quote.itinerary?.inclusions?.length > 0 || quote.itinerary?.exclusions?.length > 0) && (
+                    <div className="mb-8 flex gap-4 flex-col md:flex-row">
+                      {quote.itinerary?.inclusions?.length > 0 && (
+                        <div className="flex-1 border border-border">
+                          <div className="bg-emerald-100 text-emerald-800 text-center py-2 font-bold">Inclusions</div>
+                          <ul className="p-4 text-[13px] space-y-2 list-disc pl-8">
+                            {quote.itinerary.inclusions.map((inc, i) => (
+                              <li key={i}>{inc}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {quote.itinerary?.exclusions?.length > 0 && (
+                        <div className="flex-1 border border-border">
+                          <div className="bg-red-100 text-red-800 text-center py-2 font-bold">Exclusions</div>
+                          <ul className="p-4 text-[13px] space-y-2 list-disc pl-8">
+                            {quote.itinerary.exclusions.map((exc, i) => (
+                              <li key={i}>{exc}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Terms & Conditions */}
+                  {!removeTerms && quote.itinerary?.terms && (
+                    <div className="mb-8">
+                      <div className="bg-muted/30 text-center py-2 font-bold border border-border border-b-0">Terms & Conditions</div>
+                      <div className="border border-border p-4 text-[12px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
+                        {quote.itinerary.terms}
                       </div>
                     </div>
                   )}

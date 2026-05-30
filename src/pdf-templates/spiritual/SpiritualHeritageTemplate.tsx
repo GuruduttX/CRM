@@ -1084,10 +1084,33 @@ const SectionHeader = ({ title }: { title: string }) => (
               <Text style={S.pricingHeaderText}>COST BREAKDOWN</Text>
               <Text style={S.pricingHeaderText}>{pricing.currency}</Text>
             </View>
-            <View style={S.pricingRow}>
-              <Text style={S.pricingLabel}>Accommodation</Text>
-              <Text style={S.pricingValue}>{fmtCurrency(pricing?.currency || 'INR', pricing?.totals?.hotel || 0)}</Text>
-            </View>
+            {(() => {
+              const totalHotelInclusions = services?.hotelInclusions?.reduce((sum: number, inc: any) => sum + (inc.totalPrice || 0), 0) || 0;
+              const hotelTotal = pricing?.totals?.hotel || 0;
+              const roomTotal = hotelTotal - totalHotelInclusions;
+              
+              if (totalHotelInclusions > 0) {
+                return (
+                  <>
+                    <View style={S.pricingRow}>
+                      <Text style={S.pricingLabel}>Accommodation (Rooms)</Text>
+                      <Text style={S.pricingValue}>{fmtCurrency(pricing?.currency || 'INR', roomTotal)}</Text>
+                    </View>
+                    <View style={S.pricingRow}>
+                      <Text style={S.pricingLabel}>Accommodation (Services)</Text>
+                      <Text style={S.pricingValue}>{fmtCurrency(pricing?.currency || 'INR', totalHotelInclusions)}</Text>
+                    </View>
+                  </>
+                );
+              }
+              
+              return (
+                <View style={S.pricingRow}>
+                  <Text style={S.pricingLabel}>Accommodation</Text>
+                  <Text style={S.pricingValue}>{fmtCurrency(pricing?.currency || 'INR', hotelTotal)}</Text>
+                </View>
+              );
+            })()}
             <View style={S.pricingRow}>
               <Text style={S.pricingLabel}>Transportation</Text>
               <Text style={S.pricingValue}>{fmtCurrency(pricing?.currency || 'INR', pricing?.totals?.transport || 0)}</Text>

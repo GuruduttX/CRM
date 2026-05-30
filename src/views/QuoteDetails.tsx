@@ -149,10 +149,16 @@ export default function QuoteDetails() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/50">
-                    {quote.services.hotels.map(h => (
+                    {quote.services.hotels.map(h => {
+                      const hInclusions = quote.services.hotelInclusions?.filter(hi => hi.hotelId === h.id) || [];
+                      const inclusionsPrice = hInclusions.reduce((sum, hi) => sum + (hi.totalPrice || 0), 0);
+                      const baseHotelPrice = getHotelPrice(h) + (h.pricing?.markup || 0);
+                      const totalWithInclusions = baseHotelPrice + inclusionsPrice;
+
+                      return (
                       <tr key={h.id}>
                         <td className="px-5 py-4 align-top">
-                          <div className="font-bold text-[14px] mb-0.5">Night {h.stayNights.map((n: string) => n.replace('night_', '')).join(', ')}</div>
+                          <div className="font-bold text-[14px] mb-0.5">Night {h.stayNights.map((n: string) => n.replace(/night_/i, '').replace(/night\s*/i, '').trim()).join(', ')}</div>
                           <div className="text-muted-foreground text-[12px]">{startDateStrShort}</div>
                         </td>
                         <td className="px-5 py-4 align-top">
@@ -163,13 +169,21 @@ export default function QuoteDetails() {
                         <td className="px-5 py-4 align-top">
                           <div className="font-bold text-[13px] mb-0.5">{h.occupancy.noOfRooms} {h.roomType}</div>
                           <div className="text-muted-foreground text-[12px]">{quote.travellers.adults + quote.travellers.children} Pax</div>
+                          {hInclusions.length > 0 && (
+                            <div className="text-[12px] mt-2 text-emerald-600 font-semibold">
+                              + {hInclusions.map(hi => hi.service).join(', ')}
+                            </div>
+                          )}
                         </td>
                         <td className="px-5 py-4 align-top text-right">
-                          <div className="font-bold text-[13px]">{curr} {(getHotelPrice(h) + (h.pricing?.markup || 0)).toLocaleString()}</div>
-                          <div className="text-muted-foreground text-[11px]">/ N/A</div>
+                          <div className="font-bold text-[13px]">{curr} {totalWithInclusions.toLocaleString()}</div>
+                          <div className="text-muted-foreground text-[11px] mt-1">
+                            {baseHotelPrice.toLocaleString()} (Room)
+                            {hInclusions.length > 0 && ` + ${inclusionsPrice.toLocaleString()} (Ext.)`}
+                          </div>
                         </td>
                       </tr>
-                    ))}
+                    )})}
                   </tbody>
                 </table>
                 <div className="bg-muted/10 border-t border-border px-5 py-3 flex justify-end items-center">
