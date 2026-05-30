@@ -720,6 +720,11 @@ interface Quote {
       mealPlan: string
       stayNights: unknown[]
     }>
+    hotelInclusions?: any[]
+    transports?: any[]
+    extraTransports?: any[]
+    flights?: any[]
+    extras?: any[]
   }
   itinerary: {
     days: Array<{
@@ -1089,44 +1094,76 @@ const SectionHeader = ({ title }: { title: string }) => (
               const hotelTotal = pricing?.totals?.hotel || 0;
               const roomTotal = hotelTotal - totalHotelInclusions;
               
-              if (totalHotelInclusions > 0) {
-                return (
-                  <>
-                    <View style={S.pricingRow}>
-                      <Text style={S.pricingLabel}>Accommodation (Rooms)</Text>
-                      <Text style={S.pricingValue}>{fmtCurrency(pricing?.currency || 'INR', roomTotal)}</Text>
-                    </View>
-                    <View style={S.pricingRow}>
-                      <Text style={S.pricingLabel}>Accommodation (Services)</Text>
-                      <Text style={S.pricingValue}>{fmtCurrency(pricing?.currency || 'INR', totalHotelInclusions)}</Text>
-                    </View>
-                  </>
+              const rows = [];
+              if (roomTotal > 0) {
+                rows.push(
+                  <View key="hotel-rooms" style={S.pricingRow}>
+                    <Text style={S.pricingLabel}>Accommodation (Rooms)</Text>
+                    <Text style={S.pricingValue}>{fmtCurrency(pricing?.currency || 'INR', roomTotal)}</Text>
+                  </View>
                 );
               }
-              
-              return (
-                <View style={S.pricingRow}>
-                  <Text style={S.pricingLabel}>Accommodation</Text>
-                  <Text style={S.pricingValue}>{fmtCurrency(pricing?.currency || 'INR', hotelTotal)}</Text>
-                </View>
-              );
+
+              services?.hotelInclusions?.forEach((inc: any, i: number) => {
+                if (inc.totalPrice > 0) {
+                  rows.push(
+                    <View key={`hi-${i}`} style={S.pricingRow}>
+                      <Text style={S.pricingLabel}>{inc.service}</Text>
+                      <Text style={S.pricingValue}>{fmtCurrency(pricing?.currency || 'INR', inc.totalPrice)}</Text>
+                    </View>
+                  );
+                }
+              });
+
+              services?.transports?.forEach((t: any, i: number) => {
+                const p = t.pricing?.reduce((acc: number, pr: any) => acc + (pr.totalPrice ?? (pr.given * pr.qty)), 0) || 0;
+                if (p > 0) {
+                  rows.push(
+                    <View key={`t-${i}`} style={S.pricingRow}>
+                      <Text style={S.pricingLabel}>{t.serviceLocations || 'Cab Service'} {t.serviceType ? `(${t.serviceType})` : ''}</Text>
+                      <Text style={S.pricingValue}>{fmtCurrency(pricing?.currency || 'INR', p)}</Text>
+                    </View>
+                  );
+                }
+              });
+
+              services?.extraTransports?.forEach((ext: any, i: number) => {
+                if ((ext.totalPrice || 0) > 0) {
+                  rows.push(
+                    <View key={`et-${i}`} style={S.pricingRow}>
+                      <Text style={S.pricingLabel}>{ext.service || 'Extra Transport'}</Text>
+                      <Text style={S.pricingValue}>{fmtCurrency(pricing?.currency || 'INR', ext.totalPrice)}</Text>
+                    </View>
+                  );
+                }
+              });
+
+              services?.flights?.forEach((f: any, i: number) => {
+                const p = f.pricing?.totalPrice ?? f.costPrice ?? 0;
+                if (p > 0) {
+                  rows.push(
+                    <View key={`f-${i}`} style={S.pricingRow}>
+                      <Text style={S.pricingLabel}>Flight: {f.segments?.[0]?.title || 'Route'}</Text>
+                      <Text style={S.pricingValue}>{fmtCurrency(pricing?.currency || 'INR', p)}</Text>
+                    </View>
+                  );
+                }
+              });
+
+              services?.extras?.forEach((e: any, i: number) => {
+                const p = e.pricing?.totalPrice ?? e.totalPrice ?? 0;
+                if (p > 0) {
+                  rows.push(
+                    <View key={`ex-${i}`} style={S.pricingRow}>
+                      <Text style={S.pricingLabel}>{e.serviceName || 'Extra Service'}</Text>
+                      <Text style={S.pricingValue}>{fmtCurrency(pricing?.currency || 'INR', p)}</Text>
+                    </View>
+                  );
+                }
+              });
+
+              return rows;
             })()}
-            <View style={S.pricingRow}>
-              <Text style={S.pricingLabel}>Transportation</Text>
-              <Text style={S.pricingValue}>{fmtCurrency(pricing?.currency || 'INR', pricing?.totals?.transport || 0)}</Text>
-            </View>
-            {(pricing?.totals?.flight || 0) > 0 && (
-              <View style={S.pricingRow}>
-                <Text style={S.pricingLabel}>Flights</Text>
-                <Text style={S.pricingValue}>{fmtCurrency(pricing?.currency || 'INR', pricing?.totals?.flight || 0)}</Text>
-              </View>
-            )}
-            {(pricing?.totals?.extra || 0) > 0 && (
-              <View style={S.pricingRow}>
-                <Text style={S.pricingLabel}>Extras & Activities</Text>
-                <Text style={S.pricingValue}>{fmtCurrency(pricing?.currency || 'INR', pricing?.totals?.extra || 0)}</Text>
-              </View>
-            )}
             <View style={S.pricingRow}>
               <Text style={S.pricingLabel}>GST ({pricing?.gstPercent || 0}%)</Text>
               <Text style={S.pricingValue}>Included</Text>

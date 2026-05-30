@@ -127,7 +127,7 @@ export default function StudioPage() {
       {/* Top Navbar */}
       <header className="h-14 shrink-0 bg-zinc-900 border-b border-white/10 flex items-center justify-between px-4">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="sm" onClick={() => router.push(`/leads/${lead.id}/quote/${quoteId}/itinerary`)} className="text-zinc-400 hover:text-white">
+          <Button variant="ghost" size="sm" onClick={() => router.push(`/leads/${lead.id}/quote/${quoteId}`)} className="text-zinc-400 hover:text-white">
             <ArrowLeft className="w-4 h-4 mr-2" /> Back
           </Button>
           <div className="h-4 w-px bg-white/10" />

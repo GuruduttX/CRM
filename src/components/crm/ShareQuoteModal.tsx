@@ -7,7 +7,7 @@ import { useState, useMemo, useRef } from "react";
 import { toast } from "sonner";
 
 export const ShareQuoteModal = ({ open, onOpenChange, quote, leadName, leadId }: { open: boolean, onOpenChange: (open: boolean) => void, quote: Quote, leadName: string, leadId: string }) => {
-  const [activeTab, setActiveTab] = useState<'whatsapp' | 'email'>('whatsapp');
+  const [activeTab, setActiveTab] = useState<'whatsapp' | 'email' | 'pdf'>('whatsapp');
   const [hideTotal, setHideTotal] = useState(false);
   const [includePdf, setIncludePdf] = useState(false);
   const [priceBreakup, setPriceBreakup] = useState(false);
@@ -209,6 +209,12 @@ export const ShareQuoteModal = ({ open, onOpenChange, quote, leadName, leadId }:
           >
             Email
           </button>
+          <button 
+            className={`px-4 py-3 text-[14px] font-bold border-b-2 ${activeTab === 'pdf' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground'}`}
+            onClick={() => setActiveTab('pdf')}
+          >
+            PDF
+          </button>
         </div>
 
         <div className="bg-muted/10">
@@ -253,7 +259,20 @@ export const ShareQuoteModal = ({ open, onOpenChange, quote, leadName, leadId }:
           </div>
 
           <div className="p-6 bg-slate-50/50 max-h-[60vh] overflow-y-auto">
-            {activeTab === 'whatsapp' ? (
+            {activeTab === 'pdf' ? (
+              <div className="max-w-[500px] mx-auto text-center py-10 bg-white rounded-lg shadow-sm border border-border">
+                <FileText className="w-16 h-16 mx-auto mb-4 text-rose-600" />
+                <h3 className="text-[18px] font-bold mb-2">Package PDF</h3>
+                <p className="text-[13px] text-muted-foreground mb-6 px-8">
+                  Share the beautifully crafted itinerary PDF directly with your customer. Any edits made and saved in Studio will reflect here.
+                </p>
+                <div className="flex flex-col gap-3 max-w-[250px] mx-auto">
+                  <Button className="bg-rose-600 hover:bg-rose-700 text-white font-bold h-10 px-6 gap-2" onClick={handleDownloadPdf} disabled={isGeneratingPdf}>
+                    <Download className="w-4 h-4" /> {isGeneratingPdf ? 'Generating...' : 'Download PDF'}
+                  </Button>
+                </div>
+              </div>
+            ) : activeTab === 'whatsapp' ? (
               <div className="max-w-[500px] mx-auto">
                 <div className="bg-[#dcf8c6] text-[#000000] p-4 rounded-xl rounded-tl-sm text-[14px] leading-relaxed whitespace-pre-wrap shadow-sm font-sans mb-4 border border-green-200">
                   {whatsappMessage.split('\n').map((line, i) => {
@@ -533,6 +552,46 @@ export const ShareQuoteModal = ({ open, onOpenChange, quote, leadName, leadId }:
                             <tr>
                               <td colSpan={3} className="py-3 px-4">
                                 <div className="font-bold text-[14px]">Extras Price ({curr}): {quote.pricing.totals.extra.toLocaleString()} /-</div>
+                              </td>
+                            </tr>
+                          </tfoot>
+                        )}
+                      </table>
+                    </div>
+                  )}
+
+                  {/* Extra Transportation Table */}
+                  {quote.services.extraTransports?.length > 0 && (
+                    <div className="mb-8">
+                      <table className="w-full text-left text-[13px] border border-border">
+                        <thead>
+                          <tr>
+                            <th colSpan={priceBreakup ? 4 : 3} className="bg-[#fbcfe8] text-center py-2 font-bold text-[#831843]">Extra Transportation</th>
+                          </tr>
+                          <tr className="bg-muted/20 text-[12px] uppercase">
+                            <th className="py-2 px-3 font-bold border-b border-border">Service</th>
+                            <th className="py-2 px-3 font-bold border-b border-border">Date/Day</th>
+                            <th className="py-2 px-3 font-bold border-b border-border">Comments</th>
+                            {priceBreakup && <th className="py-2 px-3 font-bold border-b border-border">Price</th>}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border">
+                          {quote.services.extraTransports.map((ext, i) => (
+                            <tr key={`ext-${i}`}>
+                              <td className="py-3 px-3 align-top font-bold">{ext.service}</td>
+                              <td className="py-3 px-3 align-top">Day {ext.day?.replace('night_', '').replace('day_', '')}</td>
+                              <td className="py-3 px-3 align-top text-muted-foreground">{ext.comments || '--'}</td>
+                              {priceBreakup && (
+                                <td className="py-3 px-3 align-top font-bold">{(ext.totalPrice || 0).toLocaleString()}</td>
+                              )}
+                            </tr>
+                          ))}
+                        </tbody>
+                        {!priceBreakup && !hideTotal && (
+                          <tfoot className="bg-muted/10">
+                            <tr>
+                              <td colSpan={3} className="py-3 px-4">
+                                <div className="font-bold text-[14px]">Extra Transport Price ({curr}): {quote.services.extraTransports.reduce((a, b) => a + (b.totalPrice || 0), 0).toLocaleString()} /-</div>
                               </td>
                             </tr>
                           </tfoot>

@@ -243,7 +243,7 @@ export default function QuoteDetails() {
           )}
 
           {/* TRANSPORTATION SUMMARY TABLE */}
-          {(quote.services.transports.length > 0 || quote.services.extraTransports.length > 0) && (
+          {(quote.services.transports.length > 0 || (quote.services.extraTransports && quote.services.extraTransports.length > 0)) && (
             <div className="mb-10">
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-8 h-8 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600"><Car className="w-4 h-4"/></div>
@@ -253,19 +253,27 @@ export default function QuoteDetails() {
                 <table className="w-full text-left text-[13px]">
                   <thead className="bg-muted/30 border-b border-border">
                     <tr>
-                      <th className="px-5 py-3 font-bold">Vehicle</th>
-                      <th className="px-5 py-3 font-bold">Route</th>
+                      <th className="px-5 py-3 font-bold">Vehicle / Service</th>
+                      <th className="px-5 py-3 font-bold">Route / Details</th>
                       <th className="px-5 py-3 font-bold">Days</th>
                       <th className="px-5 py-3 font-bold text-right">Price</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/50">
-                    {quote.services.transports.map((t, i) => (
-                      <tr key={i}>
-                        <td className="px-5 py-4 align-top font-bold text-[14px]">{t.pricing.map(p => `${p.qty}x ${p.type}`).join(', ')}</td>
+                    {quote.services.transports.map((t: any, i: number) => (
+                      <tr key={`t-${i}`}>
+                        <td className="px-5 py-4 align-top font-bold text-[14px]">{t.pricing.map((p: any) => `${p.qty}x ${p.type}`).join(', ')}</td>
                         <td className="px-5 py-4 align-top font-medium">{t.serviceLocations} <span className="text-muted-foreground ml-1">({t.serviceType})</span></td>
-                        <td className="px-5 py-4 align-top text-muted-foreground">{t.days.map(d => d.replace('day_', 'D')).join(', ')}</td>
+                        <td className="px-5 py-4 align-top text-muted-foreground">{t.days.map((d: any) => d.replace('day_', 'D')).join(', ')}</td>
                         <td className="px-5 py-4 align-top text-right font-bold">{curr} {(getTransportPrice(t) + t.pricing.reduce((a: number, b: any) => a + (b.markup || 0), 0)).toLocaleString()}</td>
+                      </tr>
+                    ))}
+                    {quote.services.extraTransports?.map((ext: any, i: number) => (
+                      <tr key={`ext-${i}`} className="bg-emerald-50/20">
+                        <td className="px-5 py-4 align-top font-bold text-[14px] text-emerald-700">{ext.service}</td>
+                        <td className="px-5 py-4 align-top text-muted-foreground text-[13px]">{ext.comments || '--'}</td>
+                        <td className="px-5 py-4 align-top font-medium">{ext.day?.replace('day_', 'Day ') || '--'}</td>
+                        <td className="px-5 py-4 align-top text-right font-bold text-emerald-700">{curr} {(ext.totalPrice || 0).toLocaleString()}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -366,14 +374,7 @@ export default function QuoteDetails() {
             )}
           </Accordion>
 
-          <div className="mt-12 pt-8 border-t border-border">
-            <Button 
-              className="bg-blue-600 hover:bg-blue-700 text-white font-bold h-10 px-6 text-[14px]"
-              onClick={() => router.push(`/leads/${lead.id}/quote/${quoteId}/itinerary`)}
-            >
-              Edit Inclusions/Exclusions and Itinerary
-            </Button>
-          </div>
+
           
         </div>
       </div>
