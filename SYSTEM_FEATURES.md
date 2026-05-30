@@ -136,5 +136,34 @@ The CRM is architected to handle high-volume growth (up to 1,000,000+ logs per d
 
 ---
 
+## 7. PDF Generation Architecture & Template Creation
+
+The CRM uses a robust, scalable PDF generation system built entirely on `@react-pdf/renderer`. It generates native vector PDFs on the server without launching headless browsers, bypassing Vercel serverless size limits.
+
+### How to Create a New Template
+
+**Step 1: Create the Template Component**
+Create a new file in `src/pdf-templates/[theme-name]/[Name]Template.tsx`.
+You must use React-PDF primitives (`<Document>`, `<Page>`, `<View>`, `<Text>`) and `StyleSheet.create` for styling (Tailwind/HTML is not supported).
+
+**Step 2: Register it in the Master Index**
+Open `src/pdf-templates/index.ts` and add 3 lines:
+1. **Import it:** `import { NewTemplate } from './path'`
+2. **Add to \`TEMPLATES\` map:** `newThemeKey: NewTemplate,`
+3. **Add Metadata:** Add an entry to the `TEMPLATE_METADATA` array so it appears in the Studio UI.
+4. **(Optional) AI Route:** Add keyword matching in `pickTemplate()` so the AI auto-selects it.
+
+Once saved, the template is instantly live in the Itinerary Studio for all executives.
+
+### How to Update Studio Cover Images
+
+The 5 default high-quality images shown in the **Hero Image** selector of the Studio are hardcoded to allow instant rendering. To swap them out for custom agency images:
+
+1. Open `src/app/leads/[id]/quote/[quoteId]/studio/page.tsx`.
+2. Locate the `Hero Image Selector` section (around line 305).
+3. Replace the array of Unsplash URLs with your own absolute URLs (e.g., AWS S3 links or Cloudinary).
+
+---
+
 **System Status:** Production Ready (Enterprise Optimized)
-**Documentation Last Updated:** 6 May 2026
+**Documentation Last Updated:** 29 May 2026

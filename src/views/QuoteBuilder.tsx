@@ -94,8 +94,6 @@ const QuoteBuilder = () => {
   const [importantNotes, setImportantNotes] = useState("Standard check-in time is 14:00 Hrs and check-out time is 11:00 Hrs.");
   const [terms, setTerms] = useState("50% advance to confirm booking. Balance 50% before 15 days of travel.");
 
-  if (!lead) return <div>Lead not found</div>;
-
   // Derived Pricing Calculations
   const calcHotelCost = () => {
     return hotels.reduce((acc, h) => {
@@ -131,6 +129,8 @@ const QuoteBuilder = () => {
     extra: calcExtraCost(),
     totalCost
   }), [hotels, transports, extraTransports, flights, extras]);
+
+  if (!lead) return <div>Lead not found</div>;
 
   const handleSaveStep1 = () => {
     // If total nights is 0, let's bump it to at least 1 so the UI doesn't break

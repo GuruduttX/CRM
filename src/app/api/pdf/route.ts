@@ -1,57 +1,58 @@
-import { NextResponse } from "next/server";
-import puppeteer from "puppeteer";
+// app/api/pdf/route.ts
+//
+// Replaces the old Puppeteer-based route.
+// NO browser. NO localStorage. Pure React-PDF server rendering.
 
-export async function GET(req: Request) {
-  const { searchParams } = new URL(req.url);
-  const quoteId = searchParams.get("quoteId");
-  const leadId = searchParams.get("leadId");
+import { NextRequest, NextResponse } from 'next/server'
+import { renderToBuffer }            from '@react-pdf/renderer'
+import { createElement }             from 'react'
+import { TEMPLATES, pickTemplate }   from '@/pdf-templates'
 
-  if (!quoteId || !leadId) {
-    return NextResponse.json({ error: "Missing quoteId or leadId" }, { status: 400 });
-  }
+export const runtime = 'nodejs'   // required — React-PDF needs Node, not Edge runtime
 
-  // The base URL should be dynamic based on the environment (e.g. VERCEL_URL).
-  // For local dev, we use localhost:3000
-  const protocol = req.headers.get("x-forwarded-proto") || "http";
-  const host = req.headers.get("host") || "localhost:3000";
-  const baseUrl = `${protocol}://${host}`;
-
-  const printUrl = `${baseUrl}/print/${quoteId}?leadId=${leadId}`;
-
+export async function POST(req: NextRequest) {
   try {
-    const browser = await puppeteer.launch({
-      headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox']
-    });
+    const body = await req.json()
+    const {
+      quote,         // We pass the full quote object from the client to avoid needing a DB connection
+      templateKey,   // optional — if Studio user manually picked a template
+      fontKey,       // optional — if Studio user picked a font
+    } = body
 
-    const page = await browser.newPage();
-    
-    // Visit the print route
-    await page.goto(printUrl, { waitUntil: "networkidle0" });
+    if (!quote) {
+      return NextResponse.json({ error: 'quote object is required' }, { status: 400 })
+    }
 
-    // Generate PDF
-    const pdfBuffer = await page.pdf({
-      format: "A4",
-      printBackground: true,
-      displayHeaderFooter: false, // We will build footer directly in HTML
-      margin: {
-        top: "0mm",
-        bottom: "0mm",
-        left: "0mm",
-        right: "0mm"
-      }
-    });
+    // ── 1. Resolve template ───────────────────────────────
+    // Priority: user's manual pick → AI pick from tripType → fallback
+    const tripType    = quote.tripDetails?.destination ?? quote.preferences?.tripType ?? ''
+    const resolvedKey = templateKey ?? pickTemplate(tripType)
+    const Template    = TEMPLATES[resolvedKey] ?? TEMPLATES['spiritual']
 
-    await browser.close();
+    // ── 2. Render PDF ─────────────────────────────────────
+    const origin = new URL(req.url).origin
+    const pdfBuffer = await renderToBuffer(
+      createElement(Template as any, { quote, fontKey: fontKey ?? 'default', origin }) as any
+    )
+
+    // ── 3. Return PDF ─────────────────────────────────────
+    const name = quote.customerDetails?.name?.replace(/\s+/g, '_') ?? 'Customer'
+    const dest = quote.tripDetails?.destination?.replace(/\s+/g, '_') ?? 'Tour'
 
     return new NextResponse(pdfBuffer, {
+      status: 200,
       headers: {
-        "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="Itinerary_${quoteId}.pdf"`,
+        'Content-Type':        'application/pdf',
+        'Content-Disposition': `attachment; filename="${name}_${dest}_Itinerary.pdf"`,
+        'Content-Length':      String(pdfBuffer.length),
       },
-    });
-  } catch (error) {
-    console.error("PDF Generation Error:", error);
-    return NextResponse.json({ error: "Failed to generate PDF" }, { status: 500 });
+    })
+
+  } catch (err) {
+    console.error('[PDF Generation Error]', err)
+    return NextResponse.json(
+      { error: 'Failed to generate PDF', details: String(err) },
+      { status: 500 }
+    )
   }
 }

@@ -8,7 +8,13 @@ import { ArrowLeft, Save, Download, LayoutTemplate, GripVertical, Settings2, Plu
 import { toast } from "sonner";
 import { EditableText } from "@/components/crm/studio/EditableText";
 import { Quote, getRegionalOffices } from "@/lib/crm-data";
-import { SpiritualTemplate } from "@/components/templates/SpiritualTemplate";
+import { TEMPLATE_METADATA, FONT_OPTIONS, pickTemplate, TEMPLATES } from "@/pdf-templates";
+import dynamic from "next/dynamic";
+
+const PDFViewer = dynamic(
+  () => import("@react-pdf/renderer").then((mod) => mod.PDFViewer),
+  { ssr: false, loading: () => <div className="text-zinc-500 flex h-full items-center justify-center font-medium">Loading Live PDF Preview...</div> }
+);
 
 export default function StudioPage() {
   const { id, quoteId } = useParams<{ id: string, quoteId: string }>();
@@ -21,6 +27,9 @@ export default function StudioPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+
+  const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
+  const [selectedFont, setSelectedFont] = useState<string>('default');
 
   // Initialize editable state
   const [editableQuote, setEditableQuote] = useState<Quote | null>(null);
@@ -65,10 +74,19 @@ export default function StudioPage() {
   const handleExportPDF = async () => {
     setIsExporting(true);
     toast.info("Generating high-quality PDF...");
-    // We will call the puppeteer API route here
     try {
-      const res = await fetch(`/api/pdf?quoteId=${quote.id}&leadId=${lead.id}`);
-      if (!res.ok) throw new Error("Failed to generate PDF");
+      const res = await fetch('/api/pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          quote: editableQuote,
+          templateKey: selectedTemplate,
+          fontKey: selectedFont,
+        }),
+      });
+
+      if (!res.ok) throw new Error(await res.text());
+
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -80,169 +98,18 @@ export default function StudioPage() {
       document.body.removeChild(a);
       toast.success("PDF Downloaded!");
     } catch (err) {
-      console.error(err);
+      console.error('PDF export failed', err);
       toast.error("Error generating PDF. Check server logs.");
+    } finally {
+      setIsExporting(false);
     }
-    setIsExporting(false);
-  };
-
-  const themeClasses = {
-    "Family Warm": "font-sans text-blue-900 bg-white",
-    "Romantic Honeymoon": "font-serif text-rose-950 bg-rose-50/30",
-    "Spiritual Heritage": "font-serif text-amber-950 bg-amber-50/30",
-    "Luxury Dark": "font-playfair text-slate-100 bg-[#0f172a]",
-    "Modern Minimal": "font-inter text-slate-800 bg-white",
-  };
-
-  const activeTheme = editableQuote.editableItinerary?.theme || "Modern Minimal";
-
-  const getDynamicHero = () => {
-    const heroBlock = editableQuote.editableItinerary?.blocks.find(b => b.type === "HeroBanner");
-    if (heroBlock?.data?.heroImage) return heroBlock.data.heroImage;
-    
-    const dest = editableQuote.tripDetails.destination.toLowerCase();
-    const theme = activeTheme;
-    
-    if (dest.includes("kashmir") || dest.includes("snow") || theme === "Romantic Honeymoon") return "https://images.unsplash.com/photo-1596895111956-bf1cf0599ce5?q=80&w=2574&auto=format&fit=crop";
-    if (dest.includes("goa") || dest.includes("beach") || dest.includes("maldives")) return "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?q=80&w=2574&auto=format&fit=crop";
-    if (dest.includes("dubai") || dest.includes("city") || theme === "Luxury Dark") return "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?q=80&w=2574&auto=format&fit=crop";
-    if (theme === "Spiritual Heritage") return "https://images.unsplash.com/photo-1587595431973-160d0d94add1?q=80&w=2574&auto=format&fit=crop";
-    
-    return "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?q=80&w=2574&auto=format&fit=crop";
   };
 
   const handleGenerateTheme = () => {
-    setIsGenerating(true);
-    toast.info("AI analyzing destination tags...", { duration: 2000 });
-    setTimeout(() => {
-      let selectedTheme: any = "Modern Minimal";
-      if (quote.templateTags) {
-        const { tripType, destinationMood, visualTone } = quote.templateTags;
-        if (tripType === "Honeymoon" || visualTone === "Romantic") selectedTheme = "Romantic Honeymoon";
-        else if (tripType === "Spiritual" || destinationMood === "Pilgrimage") selectedTheme = "Spiritual Heritage";
-        else if (tripType === "Luxury" || visualTone === "Royal" || visualTone === "Premium") selectedTheme = "Luxury Dark";
-        else if (tripType === "Family" || visualTone === "Vibrant") selectedTheme = "Family Warm";
-      }
-      setEditableQuote({...editableQuote, editableItinerary: {...editableQuote.editableItinerary!, theme: selectedTheme}});
-      setIsGenerating(false);
-      toast.success(`AI Selected Template: ${selectedTheme}`);
-    }, 1500);
-  };
-
-  const renderBlock = (block: any) => {
-    if (!block.isVisible) return null;
-    switch (block.type) {
-      case "HeroBanner":
-        return (
-          <div className="relative h-[400px] w-full overflow-hidden bg-slate-900 flex flex-col justify-end p-10 text-white">
-            <img src={getDynamicHero()} className="absolute inset-0 w-full h-full object-cover opacity-60 mix-blend-overlay" />
-            <div className="relative z-10 space-y-2">
-              <div className="uppercase tracking-widest text-sm opacity-80 mb-4">{editableQuote.tripDetails.totalNights} Nights / {editableQuote.tripDetails.totalDays} Days</div>
-              <h1 className="text-5xl font-bold leading-tight">
-                <EditableText value={editableQuote.tripDetails.destination} onChange={v => setEditableQuote({...editableQuote, tripDetails: {...editableQuote.tripDetails, destination: v}})} />
-              </h1>
-              <div className="text-xl font-light opacity-90">Curated exclusively for <EditableText className="inline-block font-semibold" value={editableQuote.customerDetails.name} onChange={v => setEditableQuote({...editableQuote, customerDetails: {...editableQuote.customerDetails, name: v}})} /></div>
-            </div>
-          </div>
-        );
-      case "Pricing":
-        return (
-          <div className="p-10 space-y-6">
-            <h2 className="text-2xl font-semibold border-b border-black/10 pb-2">Pricing Details</h2>
-            <div className="bg-black/5 p-6 rounded-lg grid grid-cols-2 gap-4">
-              <div>
-                <div className="text-sm uppercase tracking-wider opacity-60 font-semibold mb-1">Total Package Price</div>
-                <div className="text-3xl font-bold">{editableQuote.pricing.currency} {editableQuote.pricing.totals.sellingPrice.toLocaleString()}</div>
-              </div>
-              <div className="text-right flex flex-col justify-center">
-                <div className="text-sm opacity-70">Incl. {editableQuote.pricing.gstPercent}% GST</div>
-              </div>
-            </div>
-          </div>
-        );
-      case "Hotels":
-        return (
-          <div className="p-10 space-y-6">
-            <h2 className="text-2xl font-semibold border-b border-black/10 pb-2">Accommodations</h2>
-            <div className="space-y-4">
-              {editableQuote.services.hotels.map(h => (
-                <div key={h.id} className="flex gap-4 items-center bg-white p-4 shadow-sm border border-black/5 rounded">
-                  <div className="w-16 h-16 bg-slate-100 rounded flex items-center justify-center text-slate-400"><ImageIcon className="w-6 h-6"/></div>
-                  <div className="flex-1">
-                    <h4 className="font-bold text-lg"><EditableText value={h.name} onChange={() => {}} /></h4>
-                    <p className="text-sm opacity-70">{h.city} · {h.stars}</p>
-                  </div>
-                  <div className="text-right">
-                    <div className="font-semibold">{h.stayNights.length} Nights</div>
-                    <div className="text-sm opacity-70">{h.roomType} · {h.mealPlan}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-      case "Footer":
-        const offices = getRegionalOffices(editableQuote.tripDetails.destination);
-        return (
-          <div className="mt-auto bg-slate-900 text-white pt-10 pb-6 px-12 z-50">
-            <div className="grid grid-cols-3 gap-8 mb-6 border-b border-white/20 pb-6">
-              {/* Column 1: Head Office */}
-              <div>
-                <div className="bg-white px-4 py-2 rounded mb-4 inline-block">
-                  <div className="text-slate-900 font-bold text-lg leading-none tracking-widest">
-                    EXPERIENCE<br/><span className="text-blue-700">MY INDIA</span>
-                  </div>
-                </div>
-                <p className="opacity-70 text-[11px] mb-4">Creating Memories, One Journey at a Time.</p>
-                <div className="text-[10px] opacity-80 space-y-1">
-                  <div className="font-bold text-white mb-1">Head Office</div>
-                  <div>123 Luxury Avenue, New Delhi, India</div>
-                  <div>+91 98765 43210</div>
-                </div>
-              </div>
-              
-              {/* Column 2: Regional Branch */}
-              <div>
-                {offices.length > 0 && (
-                  <div className="text-[10px] opacity-80 space-y-1">
-                    <div className="font-bold text-white mb-2 uppercase tracking-wider text-xs">Regional Branch</div>
-                    <div className="font-bold text-emerald-400 mb-1">{offices[0].name}</div>
-                    <div>{offices[0].address}</div>
-                    <div>{offices[0].phone}</div>
-                  </div>
-                )}
-              </div>
-              
-              {/* Column 3: Social & Contact */}
-              <div>
-                <div className="font-bold text-white mb-3 uppercase tracking-wider text-xs">Connect With Us</div>
-                <div className="space-y-2 text-[11px] opacity-90">
-                  <a href="https://instagram.com" className="flex items-center gap-2 hover:text-emerald-400"><img src="https://cdn-icons-png.flaticon.com/512/174/174855.png" className="w-3.5 h-3.5 invert opacity-80" /> @experiencemyindia</a>
-                  <a href="https://facebook.com" className="flex items-center gap-2 hover:text-emerald-400"><img src="https://cdn-icons-png.flaticon.com/512/124/124010.png" className="w-3.5 h-3.5 invert opacity-80" /> /experiencemyindia</a>
-                  <a href="https://experiencemyindia.com" className="flex items-center gap-2 hover:text-emerald-400"><img src="https://cdn-icons-png.flaticon.com/512/1004/1004018.png" className="w-3.5 h-3.5 invert opacity-80" /> experiencemyindia.com</a>
-                  <a href="mailto:hello@experiencemyindia.com" className="flex items-center gap-2 hover:text-emerald-400"><img src="https://cdn-icons-png.flaticon.com/512/732/732200.png" className="w-3.5 h-3.5 invert opacity-80" /> hello@experiencemyindia.com</a>
-                </div>
-              </div>
-            </div>
-            
-            {/* Bottom Trust Strips */}
-            <div className="flex justify-between items-center text-[9px] opacity-60 font-semibold tracking-wider uppercase">
-              <div className="flex items-center gap-6">
-                <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 24x7 Support</span>
-                <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span> Verified Partner</span>
-                <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span> Secure Payments</span>
-              </div>
-              <div>© {new Date().getFullYear()} Experience My India. All Rights Reserved.</div>
-            </div>
-          </div>
-        );
-      default:
-        return (
-          <div className="p-10 opacity-50 border-y border-dashed border-black/20 my-4 text-center">
-            {block.type} Block Placeholder
-          </div>
-        );
-    }
+    const picked = pickTemplate(quote.tripDetails?.destination ?? quote.preferences?.tripType ?? '');
+    const metadata = TEMPLATE_METADATA.find(t => t.key === picked);
+    setSelectedTemplate(picked);
+    toast.success(`AI Selected Template: ${metadata?.label || picked}`);
   };
 
   return (
@@ -278,14 +145,14 @@ export default function StudioPage() {
             
             {/* AI Theme Picker */}
             <div className="space-y-4">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 flex items-center gap-2"><Sparkles className="w-3.5 h-3.5 text-purple-400" /> AI Theme Picker</h3>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 flex items-center gap-2">AI Theme Picker</h3>
               <div className="bg-purple-900/20 border border-purple-500/30 p-4 rounded-lg space-y-3">
                 <Button 
                   className="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold shadow-[0_0_15px_rgba(147,51,234,0.3)] transition-all" 
                   onClick={handleGenerateTheme}
                   disabled={isGenerating}
                 >
-                  {isGenerating ? "Analyzing..." : <><Wand2 className="w-4 h-4 mr-2" /> Generate Theme</>}
+                  {isGenerating ? "Analyzing..." : "Generate Theme"}
                 </Button>
                 <div className="grid grid-cols-2 gap-2">
                   <Button variant="outline" size="sm" className="bg-zinc-800/50 border-white/10 text-xs text-zinc-300 hover:bg-zinc-800"><RefreshCcw className="w-3 h-3 mr-1.5"/> Regenerate</Button>
@@ -294,21 +161,47 @@ export default function StudioPage() {
               </div>
             </div>
 
-            {/* Manual Theme Selector */}
+            {/* Template Picker */}
             <div className="space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 flex items-center gap-2"><LayoutTemplate className="w-3.5 h-3.5" /> Master Templates</h3>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 flex items-center gap-2"><LayoutTemplate className="w-3.5 h-3.5" /> Template Layout</h3>
               <div className="flex flex-col gap-2">
-                {["Luxury Dark", "Romantic Honeymoon", "Spiritual Heritage", "Family Warm", "Modern Minimal"].map(t => (
+                <button 
+                  onClick={() => setSelectedTemplate(null)}
+                  className={`px-3 py-2.5 text-[13px] font-medium rounded-md border text-left transition-all flex items-center justify-between ${selectedTemplate === null ? 'bg-purple-500/10 border-purple-500/50 text-purple-400' : 'bg-zinc-800/50 border-white/5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-300'}`}
+                >
+                  Auto (AI picks best match)
+                  {selectedTemplate === null && <div className="w-2 h-2 rounded-full bg-purple-500" />}
+                </button>
+                {TEMPLATE_METADATA.map(t => (
                   <button 
-                    key={t}
-                    onClick={() => setEditableQuote({...editableQuote, editableItinerary: {...editableQuote.editableItinerary!, theme: t as any}})}
-                    className={`px-3 py-2.5 text-[13px] font-medium rounded-md border text-left transition-all flex items-center justify-between ${activeTheme === t ? 'bg-emerald-500/10 border-emerald-500/50 text-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.1)]' : 'bg-zinc-800/50 border-white/5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-300'}`}
+                    key={t.key}
+                    onClick={() => setSelectedTemplate(t.key)}
+                    className={`px-3 py-2.5 text-[13px] font-medium rounded-md border text-left transition-all flex items-center justify-between ${selectedTemplate === t.key ? 'bg-emerald-500/10 border-emerald-500/50 text-emerald-400' : 'bg-zinc-800/50 border-white/5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-300'}`}
                   >
-                    {t}
-                    {activeTheme === t && <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" />}
+                    <div className="flex items-center gap-2">
+                      <div className="w-3 h-3 rounded-full border border-white/20" style={{ backgroundColor: t.previewColor }} />
+                      <div className="flex flex-col">
+                        <span>{t.label}</span>
+                      </div>
+                    </div>
+                    {selectedTemplate === t.key && <div className="w-2 h-2 rounded-full bg-emerald-500" />}
                   </button>
                 ))}
               </div>
+            </div>
+
+            {/* Font Picker */}
+            <div className="space-y-3 pt-2 border-t border-white/10">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 flex items-center gap-2"><Type className="w-3.5 h-3.5" /> Typography</h3>
+              <select
+                value={selectedFont}
+                onChange={(e) => setSelectedFont(e.target.value)}
+                className="w-full bg-zinc-800/50 border border-white/10 text-zinc-300 text-[13px] rounded-md px-3 py-2 outline-none focus:border-emerald-500"
+              >
+                {FONT_OPTIONS.map(f => (
+                  <option key={f.key} value={f.key}>{f.label} - {f.description}</option>
+                ))}
+              </select>
             </div>
 
             {/* Block Reordering */}
@@ -331,6 +224,81 @@ export default function StudioPage() {
                     </button>
                   </div>
                 ))}
+              </div>
+            </div>
+
+            {/* Hero Cover Customization */}
+            <div className="space-y-4 pt-4 border-t border-white/10">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 flex items-center gap-2"><Type className="w-3.5 h-3.5" /> Cover Text & Color</h3>
+              
+              <div className="space-y-2">
+                <label className="text-xs text-zinc-400 font-medium ml-1">Main Heading</label>
+                <input 
+                  type="text" 
+                  placeholder="Custom Cover Heading (e.g. 3 DAYS VARANASI)"
+                  className="w-full bg-zinc-800/50 border border-white/10 text-zinc-300 text-[13px] rounded-md px-3 py-2 outline-none focus:border-emerald-500 placeholder:text-zinc-600"
+                  value={editableQuote.editableItinerary?.blocks?.find(b => b.type === 'HeroBanner')?.data?.heading || ''}
+                  onChange={(e) => {
+                      const newBlocks = [...editableQuote.editableItinerary!.blocks];
+                      const heroIdx = newBlocks.findIndex(b => b.type === "HeroBanner");
+                      if (heroIdx !== -1) {
+                        newBlocks[heroIdx] = { ...newBlocks[heroIdx], data: { ...newBlocks[heroIdx].data, heading: e.target.value } };
+                        setEditableQuote({...editableQuote, editableItinerary: {...editableQuote.editableItinerary!, blocks: newBlocks}});
+                      }
+                  }}
+                />
+                <div className="flex flex-wrap gap-2 mt-2">
+                   {['#F4D068', '#FFFFFF', '#6B1A1A', '#1A1A1A', '#FF9933', '#10B981', '#3B82F6', '#8B5CF6', '#F43F5E'].map(color => (
+                      <button 
+                         key={color}
+                         className={`w-6 h-6 rounded-full border-2 transition-transform ${editableQuote.editableItinerary?.blocks?.find(b => b.type === 'HeroBanner')?.data?.headingColor === color ? 'border-white scale-110 shadow-lg' : 'border-transparent hover:scale-110'}`}
+                         style={{ backgroundColor: color }}
+                         onClick={() => {
+                            const newBlocks = [...editableQuote.editableItinerary!.blocks];
+                            const heroIdx = newBlocks.findIndex(b => b.type === "HeroBanner");
+                            if (heroIdx !== -1) {
+                              newBlocks[heroIdx] = { ...newBlocks[heroIdx], data: { ...newBlocks[heroIdx].data, headingColor: color } };
+                              setEditableQuote({...editableQuote, editableItinerary: {...editableQuote.editableItinerary!, blocks: newBlocks}});
+                            }
+                         }}
+                      />
+                   ))}
+                </div>
+              </div>
+
+              <div className="space-y-2 pt-2">
+                <label className="text-xs text-zinc-400 font-medium ml-1">Subtitle</label>
+                <input 
+                  type="text" 
+                  placeholder="✧ A Sacred Journey of the Soul ✧"
+                  className="w-full bg-zinc-800/50 border border-white/10 text-zinc-300 text-[13px] rounded-md px-3 py-2 outline-none focus:border-emerald-500 placeholder:text-zinc-600"
+                  value={editableQuote.editableItinerary?.blocks?.find(b => b.type === 'HeroBanner')?.data?.subtitle || ''}
+                  onChange={(e) => {
+                      const newBlocks = [...editableQuote.editableItinerary!.blocks];
+                      const heroIdx = newBlocks.findIndex(b => b.type === "HeroBanner");
+                      if (heroIdx !== -1) {
+                        newBlocks[heroIdx] = { ...newBlocks[heroIdx], data: { ...newBlocks[heroIdx].data, subtitle: e.target.value } };
+                        setEditableQuote({...editableQuote, editableItinerary: {...editableQuote.editableItinerary!, blocks: newBlocks}});
+                      }
+                  }}
+                />
+                <div className="flex flex-wrap gap-2 mt-2">
+                   {['#F4D068', '#FFFFFF', '#6B1A1A', '#1A1A1A', '#FF9933', '#10B981', '#3B82F6', '#8B5CF6', '#F43F5E'].map(color => (
+                      <button 
+                         key={color}
+                         className={`w-6 h-6 rounded-full border-2 transition-transform ${editableQuote.editableItinerary?.blocks?.find(b => b.type === 'HeroBanner')?.data?.subtitleColor === color ? 'border-white scale-110 shadow-lg' : 'border-transparent hover:scale-110'}`}
+                         style={{ backgroundColor: color }}
+                         onClick={() => {
+                            const newBlocks = [...editableQuote.editableItinerary!.blocks];
+                            const heroIdx = newBlocks.findIndex(b => b.type === "HeroBanner");
+                            if (heroIdx !== -1) {
+                              newBlocks[heroIdx] = { ...newBlocks[heroIdx], data: { ...newBlocks[heroIdx].data, subtitleColor: color } };
+                              setEditableQuote({...editableQuote, editableItinerary: {...editableQuote.editableItinerary!, blocks: newBlocks}});
+                            }
+                         }}
+                      />
+                   ))}
+                </div>
               </div>
             </div>
 
@@ -366,43 +334,17 @@ export default function StudioPage() {
           </div>
         </aside>
 
-        {/* Right Panel: Live Preview Canvas */}
-        <main className="flex-1 bg-zinc-950 overflow-y-auto p-8 flex justify-center">
-          
-          {/* A4 Page Container */}
-          {activeTheme === "Spiritual Heritage" ? (
-            <SpiritualTemplate 
-              quote={editableQuote} 
-              isStudio={true} 
-              onUpdate={(newQuote) => setEditableQuote(newQuote)} 
-            />
-          ) : (
-            <div className="bg-white text-black shadow-2xl relative transition-all" style={{ width: '210mm', minHeight: '297mm' }}>
-              
-              {/* WATERMARK LAYER */}
-              <div className="fixed inset-0 z-[-1] pointer-events-none flex items-center justify-center overflow-hidden opacity-[0.08]">
-                <img src="/logo.webp" alt="Experience My India Watermark" className="w-[120%] max-w-4xl transform -rotate-45 object-contain" />
-              </div>
-
-              {/* The Document Content (Applies Theme Font) */}
-              <div className={`w-full h-full flex flex-col ${themeClasses[activeTheme as keyof typeof themeClasses]}`}>
-                {editableQuote.editableItinerary?.blocks.sort((a,b) => a.order - b.order).map(block => (
-                  <div key={block.id} className="w-full relative group">
-                    {renderBlock(block)}
-                    
-                    {/* Hover Controls for Block */}
-                    {block.isVisible && (
-                      <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-black/80 text-white p-1 rounded shadow-lg flex gap-1 z-50">
-                        <button className="p-1.5 hover:bg-white/20 rounded"><Settings2 className="w-3 h-3" /></button>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-
-            </div>
-          )}
-
+        {/* Right Panel: Live PDF Preview */}
+        <main className="flex-1 bg-zinc-950 overflow-y-auto p-8 flex justify-center items-center">
+          <div className="w-full h-full max-w-4xl shadow-2xl overflow-hidden rounded-xl border border-white/10 bg-zinc-900 relative">
+            <PDFViewer width="100%" height="100%" className="w-full h-full border-none">
+              {(() => {
+                const autoTemplate = pickTemplate(editableQuote.tripDetails?.destination ?? editableQuote.preferences?.tripType ?? '');
+                const Template = TEMPLATES[selectedTemplate || autoTemplate] || TEMPLATES['spiritual'];
+                return <Template quote={editableQuote} fontKey={selectedFont} />;
+              })()}
+            </PDFViewer>
+          </div>
         </main>
       </div>
     </div>

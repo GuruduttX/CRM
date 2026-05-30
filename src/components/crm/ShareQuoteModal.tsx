@@ -13,6 +13,7 @@ export const ShareQuoteModal = ({ open, onOpenChange, quote, leadName, leadId }:
   const [priceBreakup, setPriceBreakup] = useState(false);
   const [removeItinerary, setRemoveItinerary] = useState(false);
   const [removeTerms, setRemoveTerms] = useState(false);
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   
   const emailRef = useRef<HTMLDivElement>(null);
 
@@ -117,11 +118,37 @@ export const ShareQuoteModal = ({ open, onOpenChange, quote, leadName, leadId }:
     toast.success("Word document downloaded!");
   };
 
-  const handleDownloadPdf = (e?: React.MouseEvent) => {
+  const handleDownloadPdf = async (e?: React.MouseEvent) => {
     if (e) e.preventDefault();
-    if (typeof window !== "undefined") {
-      toast.info("Generating PDF, please wait...", { duration: 4000 });
-      window.open(`/api/pdf?quoteId=${quote.id}&leadId=${leadId}`, '_blank');
+    if (isGeneratingPdf) return;
+    
+    setIsGeneratingPdf(true);
+    toast.info("Generating high-quality PDF...");
+    
+    try {
+      const res = await fetch('/api/pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ quote }),
+      });
+
+      if (!res.ok) throw new Error(await res.text());
+
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${quote.customerDetails.name.replace(/\\s+/g, '_')}_Itinerary.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      toast.success("PDF Downloaded successfully!");
+    } catch (err) {
+      console.error('PDF export failed', err);
+      toast.error("Error generating PDF. Check server logs.");
+    } finally {
+      setIsGeneratingPdf(false);
     }
   };
 
@@ -191,7 +218,9 @@ export const ShareQuoteModal = ({ open, onOpenChange, quote, leadName, leadId }:
               </div>
             </div>
             {activeTab === 'whatsapp' && (
-              <Button className="bg-blue-600 hover:bg-blue-700 text-white h-8 text-[13px] font-bold px-4" onClick={handleDownloadPdf}>Download PDF</Button>
+              <Button className="bg-blue-600 hover:bg-blue-700 text-white h-8 text-[13px] font-bold px-4" onClick={handleDownloadPdf} disabled={isGeneratingPdf}>
+                {isGeneratingPdf ? 'Generating...' : 'Download PDF'}
+              </Button>
             )}
           </div>
 
@@ -352,8 +381,8 @@ export const ShareQuoteModal = ({ open, onOpenChange, quote, leadName, leadId }:
                   {/* PDF Download Button */}
                   {includePdf && (
                     <div className="mt-6">
-                      <a href="#" onClick={handleDownloadPdf} style={{display:'inline-block', padding:'10px 16px', backgroundColor:'#9f1239', color:'#ffffff', fontWeight:'bold', textDecoration:'none', borderRadius:'4px', fontSize:'13px'}}>
-                        View Itinerary PDF and Download &gt;
+                      <a href="#" onClick={handleDownloadPdf} style={{display:'inline-block', padding:'10px 16px', backgroundColor:'#9f1239', color:'#ffffff', fontWeight:'bold', textDecoration:'none', borderRadius:'4px', fontSize:'13px', opacity: isGeneratingPdf ? 0.7 : 1, pointerEvents: isGeneratingPdf ? 'none' : 'auto'}}>
+                        {isGeneratingPdf ? 'Generating PDF...' : 'View Itinerary PDF and Download >'}
                       </a>
                     </div>
                   )}
