@@ -56,6 +56,8 @@ export default function StudioPage() {
         });
       } else {
         setEditableQuote(JSON.parse(JSON.stringify(quote)));
+        if (quote.editableItinerary?.templateKey) setSelectedTemplate(quote.editableItinerary.templateKey);
+        if (quote.editableItinerary?.fontKey) setSelectedFont(quote.editableItinerary.fontKey);
       }
     }
   }, [quote]);
@@ -64,7 +66,15 @@ export default function StudioPage() {
 
   const handleSave = () => {
     setIsSaving(true);
-    updateQuote(lead.id, editableQuote.id, editableQuote);
+    const quoteToSave = {
+      ...editableQuote,
+      editableItinerary: {
+        ...editableQuote.editableItinerary!,
+        templateKey: selectedTemplate || undefined,
+        fontKey: selectedFont,
+      }
+    };
+    updateQuote(lead.id, editableQuote.id, quoteToSave as Quote);
     setTimeout(() => {
       setIsSaving(false);
       toast.success("Itinerary saved successfully!");
@@ -117,8 +127,8 @@ export default function StudioPage() {
       {/* Top Navbar */}
       <header className="h-14 shrink-0 bg-zinc-900 border-b border-white/10 flex items-center justify-between px-4">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="sm" onClick={() => router.push(`/leads/${lead.id}`)} className="text-zinc-400 hover:text-white">
-            <ArrowLeft className="w-4 h-4 mr-2" /> Back to Lead
+          <Button variant="ghost" size="sm" onClick={() => router.push(`/leads/${lead.id}/quote/${quoteId}/itinerary`)} className="text-zinc-400 hover:text-white">
+            <ArrowLeft className="w-4 h-4 mr-2" /> Back
           </Button>
           <div className="h-4 w-px bg-white/10" />
           <div className="text-sm font-medium text-white flex items-center gap-2">

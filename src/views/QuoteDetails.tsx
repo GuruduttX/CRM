@@ -152,7 +152,7 @@ export default function QuoteDetails() {
                     {quote.services.hotels.map(h => (
                       <tr key={h.id}>
                         <td className="px-5 py-4 align-top">
-                          <div className="font-bold text-[14px] mb-0.5">{h.stayNights.map(n => n.replace('night_', '') + 'st').join(', ')}</div>
+                          <div className="font-bold text-[14px] mb-0.5">Night {h.stayNights.map((n: string) => n.replace('night_', '')).join(', ')}</div>
                           <div className="text-muted-foreground text-[12px]">{startDateStrShort}</div>
                         </td>
                         <td className="px-5 py-4 align-top">

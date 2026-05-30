@@ -43,7 +43,7 @@ export const ShareQuoteModal = ({ open, onOpenChange, quote, leadName, leadId }:
     if (quote.services.hotels.length > 0) {
       msg += `🏨 *Hotels*\n----------\n`;
       quote.services.hotels.forEach(h => {
-        msg += `*${h.stayNights.map(n => n.replace('night_', '') + 'st').join(', ')} Nights* at *${h.city}*\n`;
+        msg += `*Night ${h.stayNights.map((n: string) => n.replace('night_', '')).join(', ')}* at *${h.city}*\n`;
         msg += `Hotel ${h.name} (${h.stars} Star)\n`;
         msg += `${h.mealPlan} • ${h.occupancy.noOfRooms} ${h.roomType}\n\n`;
       });
@@ -72,6 +72,24 @@ export const ShareQuoteModal = ({ open, onOpenChange, quote, leadName, leadId }:
       msg += `✅ *Inclusions*\n----------\n`;
       quote.itinerary.inclusions.forEach(inc => {
         msg += `• ${inc}\n`;
+      });
+      msg += `\n`;
+    }
+
+    if (quote.services.extras?.length > 0) {
+      msg += `✨ *Extras*\n----------\n`;
+      quote.services.extras.forEach(ex => {
+        msg += `*${ex.serviceName}* (Day ${ex.dateId.replace('night_', '').replace('day_', '')})\n`;
+        if (ex.comments) msg += `${ex.comments}\n`;
+      });
+      msg += `\n`;
+    }
+
+    if (quote.services.extraTransports?.length > 0) {
+      msg += `🚕 *Extra Transportation*\n----------\n`;
+      quote.services.extraTransports.forEach(t => {
+        msg += `*${t.service}* (Day ${t.day.replace('night_', '').replace('day_', '')})\n`;
+        if (t.comments) msg += `${t.comments}\n`;
       });
       msg += `\n`;
     }
@@ -336,7 +354,7 @@ export const ShareQuoteModal = ({ open, onOpenChange, quote, leadName, leadId }:
                           {quote.services.hotels.map(h => (
                             <tr key={h.id}>
                               <td className="py-3 px-3 align-top leading-relaxed whitespace-pre-wrap">
-                                {h.stayNights.map(n => n.replace('night_', '') + 'st').join('\n')}
+                                {h.stayNights.map((n: string) => 'Night ' + n.replace('night_', '')).join('\n')}
                               </td>
                               <td className="py-3 px-3 align-top font-bold">{h.city}</td>
                               <td className="py-3 px-3 align-top">
@@ -362,6 +380,138 @@ export const ShareQuoteModal = ({ open, onOpenChange, quote, leadName, leadId }:
                             <tr>
                               <td colSpan={5} className="py-3 px-4">
                                 <div className="font-bold text-[14px]">Hotels Price ({curr}): {quote.pricing.totals.hotel.toLocaleString()} /-</div>
+                              </td>
+                            </tr>
+                          </tfoot>
+                        )}
+                      </table>
+                    </div>
+                  )}
+
+                  {/* Flights Table */}
+                  {quote.services.flights?.length > 0 && (
+                    <div className="mb-8">
+                      <table className="w-full text-left text-[13px] border border-border">
+                        <thead>
+                          <tr>
+                            <th colSpan={priceBreakup ? 5 : 4} className="bg-[#fbcfe8] text-center py-2 font-bold text-[#831843]">Flights</th>
+                          </tr>
+                          <tr className="bg-muted/20 text-[12px] uppercase">
+                            <th className="py-2 px-3 font-bold border-b border-border">Route</th>
+                            <th className="py-2 px-3 font-bold border-b border-border">Airline & No</th>
+                            <th className="py-2 px-3 font-bold border-b border-border">Timings</th>
+                            <th className="py-2 px-3 font-bold border-b border-border">Class</th>
+                            {priceBreakup && <th className="py-2 px-3 font-bold border-b border-border">Price</th>}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border">
+                          {quote.services.flights.map(f => (
+                            <tr key={f.id}>
+                              <td className="py-3 px-3 align-top font-bold">{f.segments[0].title}</td>
+                              <td className="py-3 px-3 align-top">
+                                {f.segments[0].hops.map((hop, hi) => (
+                                  <div key={hi} className="font-bold text-[12px] mb-1">{hop.airline} {hop.flightNumber}</div>
+                                ))}
+                              </td>
+                              <td className="py-3 px-3 align-top text-[12px] text-muted-foreground">
+                                {f.segments[0].hops.map((hop, hi) => (
+                                  <div key={hi} className="mb-1">
+                                    {hop.departureTime ? new Date(hop.departureTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'TBA'} - {hop.arrivalTime ? new Date(hop.arrivalTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'TBA'}
+                                  </div>
+                                ))}
+                              </td>
+                              <td className="py-3 px-3 align-top">{f.travelClass}</td>
+                              {priceBreakup && (
+                                <td className="py-3 px-3 align-top font-bold">{(f.pricing?.totalPrice ?? f.costPrice).toLocaleString()}</td>
+                              )}
+                            </tr>
+                          ))}
+                        </tbody>
+                        {!priceBreakup && !hideTotal && (
+                          <tfoot className="bg-muted/10">
+                            <tr>
+                              <td colSpan={4} className="py-3 px-4">
+                                <div className="font-bold text-[14px]">Flights Price ({curr}): {quote.pricing.totals.flight.toLocaleString()} /-</div>
+                              </td>
+                            </tr>
+                          </tfoot>
+                        )}
+                      </table>
+                    </div>
+                  )}
+
+                  {/* Transportation Table */}
+                  {quote.services.transports?.length > 0 && (
+                    <div className="mb-8">
+                      <table className="w-full text-left text-[13px] border border-border">
+                        <thead>
+                          <tr>
+                            <th colSpan={priceBreakup ? 4 : 3} className="bg-[#fbcfe8] text-center py-2 font-bold text-[#831843]">Transportation</th>
+                          </tr>
+                          <tr className="bg-muted/20 text-[12px] uppercase">
+                            <th className="py-2 px-3 font-bold border-b border-border">Vehicle</th>
+                            <th className="py-2 px-3 font-bold border-b border-border">Route</th>
+                            <th className="py-2 px-3 font-bold border-b border-border">Days</th>
+                            {priceBreakup && <th className="py-2 px-3 font-bold border-b border-border">Price</th>}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border">
+                          {quote.services.transports.map((t, i) => (
+                            <tr key={i}>
+                              <td className="py-3 px-3 align-top font-bold">{t.pricing.map(p => `${p.qty}x ${p.type}`).join(', ')}</td>
+                              <td className="py-3 px-3 align-top">{t.serviceLocations} <span className="text-[11px] text-muted-foreground ml-1">({t.serviceType})</span></td>
+                              <td className="py-3 px-3 align-top text-muted-foreground">{t.days.map(d => d.replace('day_', 'D')).join(', ')}</td>
+                              {priceBreakup && (
+                                <td className="py-3 px-3 align-top font-bold">{(t.pricing.reduce((a, b) => a + (b.totalPrice ?? (b.given * b.qty) + (b.markup || 0)), 0)).toLocaleString()}</td>
+                              )}
+                            </tr>
+                          ))}
+                        </tbody>
+                        {!priceBreakup && !hideTotal && (
+                          <tfoot className="bg-muted/10">
+                            <tr>
+                              <td colSpan={3} className="py-3 px-4">
+                                <div className="font-bold text-[14px]">Transport Price ({curr}): {quote.pricing.totals.transport.toLocaleString()} /-</div>
+                              </td>
+                            </tr>
+                          </tfoot>
+                        )}
+                      </table>
+                    </div>
+                  )}
+
+                  {/* Extras Table */}
+                  {quote.services.extras?.length > 0 && (
+                    <div className="mb-8">
+                      <table className="w-full text-left text-[13px] border border-border">
+                        <thead>
+                          <tr>
+                            <th colSpan={priceBreakup ? 4 : 3} className="bg-[#fbcfe8] text-center py-2 font-bold text-[#831843]">Extras & Activities</th>
+                          </tr>
+                          <tr className="bg-muted/20 text-[12px] uppercase">
+                            <th className="py-2 px-3 font-bold border-b border-border">Service</th>
+                            <th className="py-2 px-3 font-bold border-b border-border">Date/Day</th>
+                            <th className="py-2 px-3 font-bold border-b border-border">Comments</th>
+                            {priceBreakup && <th className="py-2 px-3 font-bold border-b border-border">Price</th>}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border">
+                          {quote.services.extras.map((ex, i) => (
+                            <tr key={i}>
+                              <td className="py-3 px-3 align-top font-bold">{ex.serviceName}</td>
+                              <td className="py-3 px-3 align-top">Day {ex.dateId.replace('night_', '').replace('day_', '')}</td>
+                              <td className="py-3 px-3 align-top text-muted-foreground">{ex.comments || '--'}</td>
+                              {priceBreakup && (
+                                <td className="py-3 px-3 align-top font-bold">{(ex.pricing?.totalPrice ?? ex.totalPrice + (ex.pricing?.markup || 0)).toLocaleString()}</td>
+                              )}
+                            </tr>
+                          ))}
+                        </tbody>
+                        {!priceBreakup && !hideTotal && (
+                          <tfoot className="bg-muted/10">
+                            <tr>
+                              <td colSpan={3} className="py-3 px-4">
+                                <div className="font-bold text-[14px]">Extras Price ({curr}): {quote.pricing.totals.extra.toLocaleString()} /-</div>
                               </td>
                             </tr>
                           </tfoot>

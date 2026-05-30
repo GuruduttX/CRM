@@ -26,13 +26,14 @@ export async function POST(req: NextRequest) {
     // ── 1. Resolve template ───────────────────────────────
     // Priority: user's manual pick → AI pick from tripType → fallback
     const tripType    = quote.tripDetails?.destination ?? quote.preferences?.tripType ?? ''
-    const resolvedKey = templateKey ?? pickTemplate(tripType)
+    const resolvedKey = templateKey ?? quote.editableItinerary?.templateKey ?? pickTemplate(tripType)
     const Template    = TEMPLATES[resolvedKey] ?? TEMPLATES['spiritual']
 
     // ── 2. Render PDF ─────────────────────────────────────
     const origin = new URL(req.url).origin
+    const finalFontKey = fontKey ?? quote.editableItinerary?.fontKey ?? 'default'
     const pdfBuffer = await renderToBuffer(
-      createElement(Template as any, { quote, fontKey: fontKey ?? 'default', origin }) as any
+      createElement(Template as any, { quote, fontKey: finalFontKey, origin }) as any
     )
 
     // ── 3. Return PDF ─────────────────────────────────────

@@ -706,6 +706,8 @@ interface Quote {
       sellingPrice: number
       hotel: number
       transport: number
+      flight?: number
+      extra?: number
     }
   }
   services: {
@@ -963,8 +965,12 @@ const SectionHeader = ({ title }: { title: string }) => (
                 <View key={hotel.id} style={S.hotelCard} wrap={false}>
                   {/* Night badge */}
                   <View style={S.hotelNightBadge}>
-                    <Text style={S.hotelNightNum}>{hotel.stayNights?.length || 0}</Text>
-                    <Text style={S.hotelNightLabel}>NIGHTS</Text>
+                    <Text style={S.hotelNightNum}>
+                      {hotel.stayNights?.map((n: any) => typeof n === 'string' ? n.replace('night_', '') : '').join(', ') || 0}
+                    </Text>
+                    <Text style={S.hotelNightLabel}>
+                      {hotel.stayNights?.length > 1 ? 'NIGHTS' : 'NIGHT'}
+                    </Text>
                   </View>
 
                   {/* Hotel info */}
@@ -1086,6 +1092,18 @@ const SectionHeader = ({ title }: { title: string }) => (
               <Text style={S.pricingLabel}>Transportation</Text>
               <Text style={S.pricingValue}>{fmtCurrency(pricing?.currency || 'INR', pricing?.totals?.transport || 0)}</Text>
             </View>
+            {(pricing?.totals?.flight || 0) > 0 && (
+              <View style={S.pricingRow}>
+                <Text style={S.pricingLabel}>Flights</Text>
+                <Text style={S.pricingValue}>{fmtCurrency(pricing?.currency || 'INR', pricing?.totals?.flight || 0)}</Text>
+              </View>
+            )}
+            {(pricing?.totals?.extra || 0) > 0 && (
+              <View style={S.pricingRow}>
+                <Text style={S.pricingLabel}>Extras & Activities</Text>
+                <Text style={S.pricingValue}>{fmtCurrency(pricing?.currency || 'INR', pricing?.totals?.extra || 0)}</Text>
+              </View>
+            )}
             <View style={S.pricingRow}>
               <Text style={S.pricingLabel}>GST ({pricing?.gstPercent || 0}%)</Text>
               <Text style={S.pricingValue}>Included</Text>

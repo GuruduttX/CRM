@@ -268,7 +268,6 @@ export interface Quote {
     stateCountry: string;
   };
 
-  // Editable Studio Itinerary
   editableItinerary?: {
     theme: "Luxury Dark" | "Romantic Honeymoon" | "Spiritual Heritage" | "Family Warm" | "Modern Minimal";
     blocks: {
@@ -280,6 +279,8 @@ export interface Quote {
     }[];
     customNotes: string;
     version: number;
+    templateKey?: string;
+    fontKey?: string;
   };
 }
 
