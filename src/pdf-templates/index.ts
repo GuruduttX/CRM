@@ -25,11 +25,11 @@ import type { TemplateMetadata, FontOption } from './types'
 import { SpiritualHeritageTemplate } from './spiritual/SpiritualHeritageTemplate'
 
 // ── ADD IMPORTS BELOW (one line per new template) ────────────
-// import { HoneymoonTemplate }   from './honeymoon/HoneymoonTemplate'
-// import { FamilyTemplate }      from './family/FamilyTemplate'
+import { HoneymoonTemplate }   from './honeymoon/HoneymoonTemplate'
+import { FamilyTemplate }      from './family/FamilyTemplate'
 // import { LuxuryTemplate }      from './luxury/LuxuryTemplate'
 // import { AdventureTemplate }   from './adventure/AdventureTemplate'
-// import { BeachTemplate }       from './beach/BeachTemplate'
+import { BeachTemplate }       from './beach/BeachTemplate'
 
 // ── TEMPLATES MAP ────────────────────────────────────────────
 // key must be lowercase, no spaces
@@ -37,11 +37,11 @@ export const TEMPLATES: Record<string, React.ComponentType<{ quote: any; fontKey
   spiritual: SpiritualHeritageTemplate,
 
   // ADD TO TEMPLATES (uncomment as each template is built):
-  // honeymoon:  HoneymoonTemplate,
-  // family:     FamilyTemplate,
+  honeymoon:  HoneymoonTemplate,
+  family:     FamilyTemplate,
   // luxury:     LuxuryTemplate,
   // adventure:  AdventureTemplate,
-  // beach:      BeachTemplate,
+  beach:      BeachTemplate,
 }
 
 // ── TEMPLATE METADATA (drives the Studio UI dropdowns) ───────
@@ -55,20 +55,20 @@ export const TEMPLATE_METADATA: TemplateMetadata[] = [
   },
 
   // ADD METADATA (uncomment + fill as each template is built):
-  // {
-  //   key: 'honeymoon',
-  //   label: 'Romantic Honeymoon',
-  //   description: 'Soft rose & gold, floral accents. Best for couples.',
-  //   tripTypes: ['Honeymoon', 'Romantic', 'Couples'],
-  //   previewColor: '#D4537E',
-  // },
-  // {
-  //   key: 'family',
-  //   label: 'Family Fun',
-  //   description: 'Warm & friendly layout, activity icons. Best for family trips.',
-  //   tripTypes: ['Family'],
-  //   previewColor: '#378ADD',
-  // },
+  {
+    key: 'honeymoon',
+    label: 'Romantic Honeymoon',
+    description: 'Soft rose & gold, floral accents. Best for couples.',
+    tripTypes: ['Honeymoon', 'Romantic', 'Couples'],
+    previewColor: '#B76E79', // Rose gold to match template
+  },
+  {
+    key: 'family',
+    label: 'Family Fun',
+    description: 'Warm & friendly layout, activity icons. Best for family trips.',
+    tripTypes: ['Family'],
+    previewColor: '#5B92E5', // Sky blue to match template
+  },
   // {
   //   key: 'luxury',
   //   label: 'Ultra Luxury',
@@ -83,13 +83,13 @@ export const TEMPLATE_METADATA: TemplateMetadata[] = [
   //   tripTypes: ['Adventure', 'Trek', 'Camping'],
   //   previewColor: '#3B6D11',
   // },
-  // {
-  //   key: 'beach',
-  //   label: 'Coastal Escape',
-  //   description: 'Aqua & sand palette. Best for beach & island tours.',
-  //   tripTypes: ['Beach', 'Coastal', 'Island'],
-  //   previewColor: '#1D9E75',
-  // },
+  {
+    key: 'beach',
+    label: 'Coastal Escape',
+    description: 'Aqua & sand palette. Best for beach & island tours.',
+    tripTypes: ['Beach', 'Coastal', 'Island'],
+    previewColor: '#40E0D0', // Turquoise
+  },
 ]
 
 // ── FONT OPTIONS (drives the Studio font picker) ─────────────
@@ -112,11 +112,11 @@ export function pickTemplate(tripType: string): string {
       t.includes('dhaam')     || t.includes('temple'))       return 'spiritual'
 
   // ADD MAPPING (add one block per new template):
-  // if (t.includes('honeymoon') || t.includes('romantic'))   return 'honeymoon'
-  // if (t.includes('family'))                                 return 'family'
+  if (t.includes('honeymoon') || t.includes('romantic'))   return 'honeymoon'
+  if (t.includes('family') || t.includes('kids') || t.includes('holiday')) return 'family'
   // if (t.includes('luxury')    || t.includes('premium'))    return 'luxury'
   // if (t.includes('adventure') || t.includes('trek'))       return 'adventure'
-  // if (t.includes('beach')     || t.includes('coastal'))    return 'beach'
+  if (t.includes('beach') || t.includes('coastal') || t.includes('island') || t.includes('goa') || t.includes('maldives')) return 'beach'
 
   return 'spiritual'  // ← default fallback — change this when more templates exist
 }

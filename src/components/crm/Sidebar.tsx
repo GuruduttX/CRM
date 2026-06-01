@@ -93,6 +93,7 @@ export function Sidebar() {
       </div>
 
       <div className="px-3 pb-3">
+
         <Link
           href="/settings"
           className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-white transition-colors"

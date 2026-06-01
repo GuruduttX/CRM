@@ -361,25 +361,24 @@ export function FinalPricingModule({
       {/* --- PRICING SECTION --- */}
       <div className="pt-8 mt-8 border-t border-border/50">
         {/* 3. Pricing Strategy */}
-        <div className="bg-slate-50/50 dark:bg-slate-900/20 border border-slate-200 dark:border-slate-800 rounded-lg p-5 mb-6">
+        <div className="bg-slate-50/50 dark:bg-slate-900/20 border-t border-b border-slate-200 dark:border-slate-800 p-4 mb-6">
           <div className="flex flex-wrap gap-6 items-end">
             <div className="space-y-1.5 w-[200px]">
               <Label className="text-[12px] font-bold">Pricing Strategy</Label>
               <Select value={pricing.strategy} onValueChange={v => setPricing({...pricing, strategy: v})}>
-                <SelectTrigger className="h-9 bg-white dark:bg-background"><SelectValue/></SelectTrigger>
+                <SelectTrigger className="h-9 bg-white dark:bg-background border-slate-300 shadow-sm"><SelectValue/></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Overall">Overall</SelectItem>
-                  <SelectItem value="Per Person">Per Person</SelectItem>
-                  <SelectItem value="Per Couple">Per Couple</SelectItem>
-                  <SelectItem value="Group Pricing">Group Pricing</SelectItem>
-                  <SelectItem value="Custom">Custom</SelectItem>
+                  <SelectItem value="Per-Person">Per-Person</SelectItem>
+                  <SelectItem value="Per-Component">Per-Component</SelectItem>
+                  <SelectItem value="Per-Component Per-Person">Per-Component Per-Person</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1.5 w-[140px]">
               <Label className="text-[12px] font-bold">Selling Currency</Label>
               <Select value={pricing.currency} onValueChange={v => setPricing({...pricing, currency: v})}>
-                <SelectTrigger className="h-9 bg-white dark:bg-background"><SelectValue/></SelectTrigger>
+                <SelectTrigger className="h-9 bg-white dark:bg-background border-slate-300 shadow-sm"><SelectValue/></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="INR">INR</SelectItem>
                   <SelectItem value="USD">USD</SelectItem>
@@ -390,119 +389,108 @@ export function FinalPricingModule({
               </Select>
             </div>
             <div className="space-y-1.5 w-[120px]">
-              <Label className="text-[12px] font-bold flex items-center gap-2">
-                Total FOC <span className="bg-orange-100 text-orange-700 text-[9px] px-1.5 py-0.5 rounded font-bold">NEW</span>
+              <Label className="text-[12px] font-bold flex items-center gap-1.5">
+                Total FOC <span className="bg-orange-100 border border-orange-200 text-orange-700 text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider">NEW</span>
                 <Info className="w-3.5 h-3.5 text-muted-foreground" />
               </Label>
-              <Input type="number" min={0} value={pricing.foc} onChange={e => setPricing({...pricing, foc: parseInt(e.target.value)||0})} className="h-9 bg-white dark:bg-background" />
+              <Input type="number" min={0} value={pricing.foc} onChange={e => setPricing({...pricing, foc: parseInt(e.target.value)||0})} className="h-9 bg-white dark:bg-background border-slate-300 shadow-sm" />
             </div>
           </div>
         </div>
 
         {/* 4. Set Markup, Tax and Rounding */}
         <div className="space-y-4">
-          <h2 className="text-[16px] font-bold text-blue-600 dark:text-blue-400">Set Markup, Tax and Rounding</h2>
+          <h2 className="text-[18px] font-bold text-[#1381aa] dark:text-blue-400">Set Markup, Tax and Rounding</h2>
           
-          <div className="border border-border rounded-md overflow-hidden">
+          <div className="border border-slate-200 rounded-md overflow-hidden bg-white">
             {/* Table Headers */}
-            <div className="grid grid-cols-12 bg-muted/40 p-3 text-[12px] font-bold border-b border-border text-center items-center">
+            <div className="grid grid-cols-12 bg-[#f4f6f8] p-3 text-[12px] font-bold border-b border-slate-200 text-center items-center">
+              <div className="col-span-1"></div>
               <div className="col-span-2 text-right pr-4">Cost Price ({pricing.currency})</div>
-              <div className="col-span-3">Markup</div>
-              <div className="col-span-2">Tax Applied On</div>
-              <div className="col-span-2 flex items-center justify-center gap-2">
-                <Checkbox checked={pricing.gstEnabled} onCheckedChange={(c) => setPricing({...pricing, gstEnabled: !!c})} />
-                GST %
-              </div>
-              <div className="col-span-2">Total ({pricing.currency})</div>
-              <div className="col-span-1">Round</div>
-            </div>
-            
-            {/* Table Row (Controls) */}
-            <div className="grid grid-cols-12 p-3 items-center gap-2 border-b border-border">
-              <div className="col-span-2 text-right pr-4 font-semibold"></div>
-              
-              <div className="col-span-3 flex gap-2">
+              <div className="col-span-2 flex flex-col items-center gap-1">
+                <span>Markup</span>
                 <Select value={pricing.markupType} onValueChange={v => setPricing({...pricing, markupType: v})}>
-                  <SelectTrigger className="h-9 bg-background"><SelectValue/></SelectTrigger>
+                  <SelectTrigger className="h-7 text-[11px] bg-white w-[110px]"><SelectValue/></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="Percentage">Percentage</SelectItem>
-                    <SelectItem value="Fixed Amount">Fixed Amount</SelectItem>
+                    <SelectItem value="Amount">Amount</SelectItem>
                   </SelectContent>
                 </Select>
-                <div className="relative flex-1">
-                  <Input type="number" min={0} value={pricing.markupValue} onChange={e => setPricing({...pricing, markupValue: parseFloat(e.target.value)||0})} className="h-9 pr-6" />
-                  <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[12px] text-muted-foreground">{pricing.markupType === 'Percentage' ? '%' : ''}</span>
-                </div>
               </div>
-
-              <div className="col-span-2">
+              <div className="col-span-2 flex flex-col items-center gap-1">
+                <span>Tax Applied On</span>
                 <Select value={pricing.taxAppliedOn} onValueChange={v => setPricing({...pricing, taxAppliedOn: v})}>
-                  <SelectTrigger className="h-9 bg-background"><SelectValue/></SelectTrigger>
+                  <SelectTrigger className="h-7 text-[11px] bg-white w-[130px]"><SelectValue/></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="Cost Only">Cost Only</SelectItem>
                     <SelectItem value="Markup Only">Markup Only</SelectItem>
                     <SelectItem value="Cost + Markup">Cost + Markup</SelectItem>
+                    <SelectItem value="-">-</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
-
               <div className="col-span-2 flex items-center justify-center gap-2">
-                <Select disabled={!pricing.gstEnabled} value={pricing.gstPercent.toString()} onValueChange={v => setPricing({...pricing, gstPercent: parseFloat(v)})}>
-                  <SelectTrigger className="h-9 w-20 bg-background"><SelectValue/></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="0">0</SelectItem>
-                    <SelectItem value="5">5</SelectItem>
-                    <SelectItem value="12">12</SelectItem>
-                    <SelectItem value="18">18</SelectItem>
-                  </SelectContent>
-                </Select>
-                <span className="text-[12px]">%</span>
+                <Checkbox checked={pricing.gstEnabled} onCheckedChange={(c) => setPricing({...pricing, gstEnabled: !!c})} className="w-4 h-4 rounded-sm" />
+                <span className="flex items-center gap-1">
+                  GST 
+                  <Select disabled={!pricing.gstEnabled} value={pricing.gstPercent.toString()} onValueChange={v => setPricing({...pricing, gstPercent: parseFloat(v)})}>
+                    <SelectTrigger className="h-7 text-[11px] bg-white w-[60px]"><SelectValue/></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="0">0</SelectItem>
+                      <SelectItem value="5">5</SelectItem>
+                      <SelectItem value="12">12</SelectItem>
+                      <SelectItem value="18">18</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  %
+                </span>
               </div>
-
-              <div className="col-span-2 text-center font-bold text-[14px]"></div>
-
-              <div className="col-span-1">
-                <Select value={pricing.rounding} onValueChange={v => setPricing({...pricing, rounding: v})}>
-                  <SelectTrigger className="h-9 bg-background px-2 text-[12px]"><SelectValue/></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="No rounding">None</SelectItem>
-                    <SelectItem value="Round 1">1</SelectItem>
-                    <SelectItem value="Round 10">10</SelectItem>
-                    <SelectItem value="Round 100">100</SelectItem>
-                    <SelectItem value="Round 1000">1000</SelectItem>
-                  </SelectContent>
-                </Select>
+              <div className="col-span-2 text-right pr-4">Total ({pricing.currency})</div>
+              <div className="col-span-1 flex flex-col items-center gap-1 bg-[#eef1f6] -mt-3 -mb-3 py-3 border-l border-slate-200">
+                <div className="flex items-center gap-2">
+                  <span>Round</span>
+                  <Select value={pricing.rounding} onValueChange={v => setPricing({...pricing, rounding: v})}>
+                    <SelectTrigger className="h-7 text-[11px] bg-white w-[50px]"><SelectValue/></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="No rounding">None</SelectItem>
+                      <SelectItem value="Round 1">1</SelectItem>
+                      <SelectItem value="Round 10">10</SelectItem>
+                      <SelectItem value="Round 100">100</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </div>
-
+            
             {/* TOTAL ROW */}
-            <div className="grid grid-cols-12 p-3 items-center bg-yellow-50/50 dark:bg-yellow-900/10 font-bold text-[14px]">
-              <div className="col-span-2 flex justify-between pr-4 items-center">
-                <span className="italic text-[13px]">Total</span>
-                <span>{totals.totalCost.toLocaleString()}</span>
-              </div>
+            <div className="grid grid-cols-12 p-4 items-center bg-[#fdf5d3] dark:bg-yellow-900/10 font-bold text-[13px]">
+              <div className="col-span-1 text-left pl-4 italic text-[14px]">Total</div>
+              <div className="col-span-2 text-right pr-4 text-[14px]">{totals.totalCost.toLocaleString()}</div>
               
-              <div className="col-span-3 text-center text-[13px]">
-                {pricing.markupType === "Percentage" ? `${pricing.markupValue}%` : `+${pricing.markupValue}`}
-                <span className="block text-[10px] font-normal text-muted-foreground mt-0.5">= {calcs.markupAmount.toLocaleString()}</span>
+              <div className="col-span-2 flex flex-col items-center">
+                <div className="flex items-center gap-1">
+                  <Input type="number" min={0} value={pricing.markupValue} onChange={e => setPricing({...pricing, markupValue: parseFloat(e.target.value)||0})} className="h-8 w-20 bg-white text-center shadow-sm" />
+                  <span className="text-[12px]">{pricing.markupType === 'Percentage' ? '%' : ''}</span>
+                </div>
+                <div className="text-[10px] font-normal text-muted-foreground mt-1">= {calcs.markupAmount.toLocaleString()}</div>
               </div>
 
-              <div className="col-span-2 text-center text-[13px] italic">
-                {pricing.taxAppliedOn}
+              <div className="col-span-2 text-center text-[13px] italic font-semibold">
+                {pricing.taxAppliedOn === "-" ? "-" : pricing.taxAppliedOn}
               </div>
 
-              <div className="col-span-2 text-center">
+              <div className="col-span-2 text-center font-bold text-[14px]">
                 {pricing.gstEnabled ? calcs.gstAmount.toLocaleString() : "0"}
               </div>
 
-              <div className="col-span-2 text-center text-[15px]">
-                {calcs.finalValue.toLocaleString()}
-                <span className="text-[10px] font-normal text-muted-foreground ml-1">{pricing.currency}</span>
+              <div className="col-span-2 text-right pr-4 flex flex-col items-end justify-center">
+                <span className="text-[14px] font-bold">{calcs.finalValue.toLocaleString()}</span>
+                <span className="text-[9px] font-normal text-muted-foreground italic uppercase">{pricing.currency}</span>
               </div>
 
-              <div className="col-span-1 text-right pr-2 text-[15px] text-blue-700 dark:text-blue-400">
-                {calcs.roundedValue.toLocaleString()}
-                <span className="block text-[9px] font-normal text-muted-foreground">{pricing.currency}</span>
+              <div className="col-span-1 flex flex-col items-center justify-center bg-[#fdeec1] -mt-4 -mb-4 py-4 h-full">
+                <span className="text-[14px] font-bold">{calcs.roundedValue.toLocaleString()}</span>
+                <span className="text-[9px] font-normal text-muted-foreground italic uppercase">{pricing.currency}</span>
               </div>
             </div>
           </div>
@@ -546,25 +534,24 @@ export function FinalPricingModule({
         </div>
 
         {/* 6. Preview Package Price */}
-        <div className="border border-blue-200 bg-blue-50/50 dark:bg-blue-950/20 dark:border-blue-900 rounded-lg p-6 shadow-sm relative overflow-hidden mt-8">
-          <div className="absolute -right-10 -top-10 w-40 h-40 bg-blue-500/10 rounded-full blur-3xl"></div>
+        <div className="border border-[#b8d4f4] bg-[#f2f8fd] dark:bg-blue-950/20 dark:border-blue-900 rounded-md p-5 shadow-sm relative overflow-hidden mt-8">
           <div className="flex items-start gap-4 relative z-10">
-            <div className="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center flex-shrink-0 shadow-md">
-              <span className="font-bold text-[20px]">₹</span>
+            <div className="w-10 h-10 rounded-full bg-[#3d73e6] text-white flex items-center justify-center flex-shrink-0 shadow-sm mt-0.5">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
             </div>
-            <div className="space-y-4">
+            <div className="space-y-3">
               <div>
-                <h2 className="text-[20px] font-bold text-foreground">Preview Final Package Price</h2>
-                <p className="text-[13px] text-muted-foreground">Here are the final prices for this quote.</p>
+                <h2 className="text-[17px] font-bold text-slate-800">Preview Final Package Price</h2>
+                <p className="text-[12px] text-slate-500">Here are the final prices for this quote.</p>
               </div>
               
               <div>
-                <div className="flex items-end gap-2">
-                  <span className="text-[24px] font-medium text-muted-foreground uppercase tracking-wider">{pricing.currency}</span>
-                  <span className="text-[42px] font-extrabold leading-none text-foreground">{calcs.roundedValue.toLocaleString()}</span>
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-[20px] font-medium text-slate-500 uppercase tracking-wider">{pricing.currency}</span>
+                  <span className="text-[32px] font-extrabold leading-none text-slate-900 tracking-tight">{calcs.roundedValue.toLocaleString()}</span>
                 </div>
-                <p className="text-[13px] font-bold mt-2 text-foreground/80">
-                  GST: {pricing.gstEnabled ? `Included (${pricing.gstPercent}%)` : 'Not Included'}
+                <p className="text-[12px] font-bold mt-2 text-slate-800">
+                  GST: {pricing.gstEnabled ? `Included` : 'Excluded'}
                 </p>
               </div>
             </div>
@@ -572,11 +559,11 @@ export function FinalPricingModule({
         </div>
 
         {/* 7. Action Buttons */}
-        <div className="flex items-center gap-4 pt-4">
-          <Button onClick={onSaveQuote} className="h-12 px-8 text-[15px] font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-md">
-            Save & Continue to Itinerary
+        <div className="flex items-center gap-3 pt-6">
+          <Button onClick={onSaveQuote} className="h-[38px] px-6 text-[13px] font-semibold bg-[#4162da] hover:bg-[#3451b6] text-white rounded-[4px] shadow-sm">
+            Save Quote
           </Button>
-          <Button variant="outline" onClick={onCancel} className="h-12 px-8 text-[15px] font-semibold">
+          <Button variant="outline" onClick={onCancel} className="h-[38px] px-6 text-[13px] font-semibold bg-white border-slate-300 text-slate-700 hover:bg-slate-50 rounded-[4px]">
             Cancel
           </Button>
         </div>

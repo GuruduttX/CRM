@@ -340,6 +340,101 @@ export default function StudioPage() {
                 ))}
               </div>
             </div>
+            
+            {/* Intro / Custom Notes */}
+            <div className="space-y-3 pt-2 border-t border-white/10">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 flex items-center gap-2"><Type className="w-3.5 h-3.5" /> Intro / Custom Notes</h3>
+              <textarea 
+                className="w-full bg-zinc-800/50 border border-white/10 text-zinc-300 text-[13px] rounded-md px-3 py-2 outline-none focus:border-emerald-500 placeholder:text-zinc-600 min-h-[100px]"
+                placeholder="Enter a custom intro paragraph for this itinerary..."
+                value={editableQuote.editableItinerary?.customNotes || ''}
+                onChange={(e) => {
+                  setEditableQuote({
+                    ...editableQuote, 
+                    editableItinerary: {
+                      ...editableQuote.editableItinerary!, 
+                      customNotes: e.target.value 
+                    }
+                  });
+                }}
+              />
+            </div>
+            
+            {/* Family Highlights */}
+            <div className="space-y-3 pt-2 border-t border-white/10">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 flex items-center gap-2"><Sparkles className="w-3.5 h-3.5" /> Family Highlights</h3>
+              <textarea 
+                className="w-full bg-zinc-800/50 border border-white/10 text-zinc-300 text-[13px] rounded-md px-3 py-2 outline-none focus:border-emerald-500 placeholder:text-zinc-600 min-h-[80px]"
+                placeholder="Enter trip highlights..."
+                value={(editableQuote.editableItinerary as any)?.familyHighlights || ''}
+                onChange={(e) => {
+                  setEditableQuote({
+                    ...editableQuote, 
+                    editableItinerary: {
+                      ...editableQuote.editableItinerary!, 
+                      familyHighlights: e.target.value 
+                    } as any
+                  });
+                }}
+              />
+            </div>
+
+            {/* Travel Tips */}
+            <div className="space-y-3 pt-2 border-t border-white/10">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 flex items-center gap-2"><Settings2 className="w-3.5 h-3.5" /> Travel Tips</h3>
+              <textarea 
+                className="w-full bg-zinc-800/50 border border-white/10 text-zinc-300 text-[13px] rounded-md px-3 py-2 outline-none focus:border-emerald-500 placeholder:text-zinc-600 min-h-[80px]"
+                placeholder="Enter essential travel tips..."
+                value={(editableQuote.editableItinerary as any)?.travelTips || ''}
+                onChange={(e) => {
+                  setEditableQuote({
+                    ...editableQuote, 
+                    editableItinerary: {
+                      ...editableQuote.editableItinerary!, 
+                      travelTips: e.target.value 
+                    } as any
+                  });
+                }}
+              />
+            </div>
+
+            {/* Beach Highlights */}
+            <div className="space-y-3 pt-2 border-t border-white/10">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 flex items-center gap-2"><Sparkles className="w-3.5 h-3.5" /> Beach Highlights (Comma Separated)</h3>
+              <textarea 
+                className="w-full bg-zinc-800/50 border border-white/10 text-zinc-300 text-[13px] rounded-md px-3 py-2 outline-none focus:border-emerald-500 placeholder:text-zinc-600 min-h-[60px]"
+                placeholder="White sand beaches, Island hopping, Sunset cruises..."
+                value={(editableQuote.editableItinerary as any)?.beachHighlights || ''}
+                onChange={(e) => {
+                  setEditableQuote({
+                    ...editableQuote, 
+                    editableItinerary: {
+                      ...editableQuote.editableItinerary!, 
+                      beachHighlights: e.target.value 
+                    } as any
+                  });
+                }}
+              />
+            </div>
+
+            {/* Beach Activities */}
+            <div className="space-y-3 pt-2 border-t border-white/10">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 flex items-center gap-2"><Sparkles className="w-3.5 h-3.5" /> Beach Experiences & Activities</h3>
+              <textarea 
+                className="w-full bg-zinc-800/50 border border-white/10 text-zinc-300 text-[13px] rounded-md px-3 py-2 outline-none focus:border-emerald-500 placeholder:text-zinc-600 min-h-[80px]"
+                placeholder="Scuba diving, Snorkeling, Parasailing..."
+                value={(editableQuote.editableItinerary as any)?.beachActivities || ''}
+                onChange={(e) => {
+                  setEditableQuote({
+                    ...editableQuote, 
+                    editableItinerary: {
+                      ...editableQuote.editableItinerary!, 
+                      beachActivities: e.target.value 
+                    } as any
+                  });
+                }}
+              />
+            </div>
 
           </div>
         </aside>

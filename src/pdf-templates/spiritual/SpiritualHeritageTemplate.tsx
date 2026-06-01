@@ -4,7 +4,9 @@
 //
 // Usage in your API route:
 //   import { SpiritualHeritageTemplate } from '@/pdf-templates/spiritual/SpiritualHeritageTemplate'
-//   import { renderToBuffer } from '@react-pdf/renderer'
+//   import { CornerOrnament, BorderStrip, LotusDivider } from './SpiritualOrnaments'
+import { PremiumFooter } from '../shared/PremiumFooter'
+import { PremiumWatermark } from '../shared/PremiumWatermark'
 // ============================================================
 
 import React from 'react'
@@ -676,7 +678,7 @@ const fmtDate = (d: string) => {
 
 // ─── HELPER: Format currency ─────────────────────────────────
 const fmtCurrency = (currency: string, amount: number) => {
-  const symbol = currency === 'INR' ? '₹' : (currency === 'USD' ? '$' : currency + ' ')
+  const symbol = currency === 'INR' ? 'Rs. ' : (currency === 'USD' ? '$' : currency + ' ')
   return `${symbol}${Number(amount).toLocaleString('en-IN')}`
 }
 
@@ -748,25 +750,9 @@ export function SpiritualHeritageTemplate({ quote, fontKey, origin }: { quote: Q
 
 
 // ─── SHARED: Page border ornaments ───────────────────────────
-const WatermarkPattern = ({ getAsset }: { getAsset: (p: string) => string }) => (
-  <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: -2, overflow: 'hidden' }}>
-    {Array.from({ length: 7 }).map((_, row) => (
-      <View key={row} style={{ flexDirection: 'row', marginTop: row === 0 ? -20 : 120, marginLeft: row % 2 === 0 ? -60 : 30 }}>
-        {Array.from({ length: 4 }).map((_, col) => (
-           <Image 
-             key={col} 
-             src={getAsset("/logo.png")}
-             style={{ width: 160, height: 80, objectFit: 'contain', opacity: 0.08, transform: 'rotate(-25deg)', marginRight: 80 }} 
-           />
-        ))}
-      </View>
-    ))}
-  </View>
-)
-
 const PageBorders = ({ getAsset }: { getAsset: (p: string) => string }) => (
   <View fixed style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: -1 }}>
-    <WatermarkPattern getAsset={getAsset} />
+    <PremiumWatermark getAsset={getAsset} opacity={0.08} />
     <View style={S.pageBorderOuter} />
     <View style={S.pageBorderInner} />
     {/* Corner ornaments */}
@@ -777,86 +763,6 @@ const PageBorders = ({ getAsset }: { getAsset: (p: string) => string }) => (
   </View>
 )
 
-// ─── SHARED: Complex Footer ─────────────────────────────────────
-const PageFooter = ({ quote, getAsset }: { quote: Quote, getAsset: (p: string) => string }) => {
-  const customerState = (quote.customerDetails as any)?.state?.toLowerCase() || ''
-  const tourState = quote.tripDetails?.destination?.toLowerCase() || ''
-
-  const offices: Record<string, { city: string, phone: string }> = {
-    'uttar pradesh': { city: 'Varanasi Office', phone: '+91 92355 66777' },
-    'maharashtra': { city: 'Mumbai Office', phone: '+91 98888 77777' },
-    'delhi': { city: 'Delhi Office', phone: '+91 99999 88888' },
-    'main': { city: 'Noida Head Office', phone: '+91 98102 33445' }
-  }
-
-  const localOffices = []
-  if (offices[customerState]) localOffices.push(offices[customerState])
-  if (offices[tourState] && tourState !== customerState) localOffices.push(offices[tourState])
-  if (localOffices.length === 0) localOffices.push(offices['main'])
-
-  return (
-    <View style={S.footerWrapper} fixed>
-      <View style={S.footerBox}>
-        {/* Logo */}
-        <View style={[S.footerCol, { flex: 0.8 }]}>
-          <Image src={getAsset("/logo.png")} style={{ height: 28, objectFit: 'contain' }} />
-        </View>
-        <View style={S.footerDivider} />
-        
-        {/* Thank you */}
-        <View style={[S.footerCol, { flex: 1.2 }]}>
-          <Text style={{ fontSize: 9.5, color: C.maroon, fontStyle: 'italic', lineHeight: 1.4 }}>
-            Thank you for trusting us with your sacred journey.
-          </Text>
-        </View>
-        <View style={S.footerDivider} />
-        
-        {/* Corporate Office */}
-        <View style={[S.footerCol, { flex: 1.1 }]}>
-          <Text style={S.footerTextBold}>CORPORATE OFFICE</Text>
-          <Text style={S.footerTextSm}>A-24, Sector 62, Noida</Text>
-          <Text style={S.footerTextSm}>Uttar Pradesh - 201309, India</Text>
-        </View>
-        <View style={S.footerDivider} />
-        
-        {/* Contact */}
-        <View style={[S.footerCol, { flex: 1.3 }]}>
-          <Text style={S.footerTextSm}>+91 98102 33445</Text>
-          <Link src="mailto:info@experiencemyindia.com" style={{ textDecoration: 'none' }}>
-            <Text style={S.footerTextSm}>info@experiencemyindia.com</Text>
-          </Link>
-          <View style={{ flexDirection: 'row', gap: 6, marginTop: 4 }}>
-            <Link src="https://instagram.com/experiencemyindia" style={{ textDecoration: 'none' }}>
-              <Text style={S.footerTextSm}>Instagram</Text>
-            </Link>
-            <Link src="https://linkedin.com/company/experiencemyindia" style={{ textDecoration: 'none' }}>
-              <Text style={S.footerTextSm}>LinkedIn</Text>
-            </Link>
-          </View>
-        </View>
-        <View style={S.footerDivider} />
-        
-        {/* Support */}
-        <View style={[S.footerCol, { flex: 1.1 }]}>
-          <Text style={S.footerTextBold}>WE ARE HERE FOR YOU</Text>
-          {localOffices.map((office, idx) => (
-            <View key={idx} style={{ marginBottom: 4 }}>
-              <Text style={S.footerTextSm}>{office.city}</Text>
-              <Text style={S.footerTextSm}>{office.phone}</Text>
-            </View>
-          ))}
-        </View>
-      </View>
-
-      {/* Bottom Bar */}
-      <View style={S.footerBottomBar}>
-        <Text style={S.footerBottomText}>Prepared for {quote.customerDetails?.name}</Text>
-        <Text style={{ color: C.goldLight, fontSize: 8 }}>|</Text>
-        <Text style={S.footerBottomText}>Thank You</Text>
-      </View>
-    </View>
-  )
-}
 
 // ─── SHARED: Section Header ───────────────────────────────────
 const SectionHeader = ({ title }: { title: string }) => (
@@ -881,7 +787,7 @@ const SectionHeader = ({ title }: { title: string }) => (
   const customHeading = heroBlock?.data?.heading || defaultHeading
   const headingColor = heroBlock?.data?.headingColor || C.goldLight
 
-  const defaultSubtitle = "✧ A Sacred Journey of the Soul ✧"
+  const defaultSubtitle = "~ A Sacred Journey of the Soul ~"
   const customSubtitle = heroBlock?.data?.subtitle || defaultSubtitle
   const subtitleColor = heroBlock?.data?.subtitleColor || C.goldLight
 
@@ -894,7 +800,20 @@ const SectionHeader = ({ title }: { title: string }) => (
       <Page size="A4" style={[S.page, { paddingTop: 60, paddingBottom: 110 }]} wrap={true}>
         
         <PageBorders getAsset={getAsset} />
-        <PageFooter quote={quote} getAsset={getAsset} />
+        <PremiumFooter 
+          quote={quote} 
+          getAsset={getAsset}
+          themeColors={{
+            borderColor: C.gold,
+            backgroundColor: C.cream,
+            primaryTextColor: C.maroon,
+            secondaryTextColor: C.textLight,
+            dividerColor: C.goldLight,
+            bottomBarTextColor: C.textDark,
+            bottomBarDividerColor: C.goldLight
+          }}
+          layout={{ bottom: 12, left: 18, right: 18 }}
+        />
 
         {/* ══════════════════════════════════════
             COVER BANNER (TOP HALF)
