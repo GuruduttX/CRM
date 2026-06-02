@@ -38,6 +38,7 @@ const navItems: NavItem[] = [
     ],
   },
   { title: "Header Images", icon: ImageIcon, href: "/cms/media" },
+  { title: "Company Offices", icon: Map, href: "/cms/offices" },
   {
     title: "User & Security",
     icon: ShieldCheck,

@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft, Save, Download, LayoutTemplate, GripVertical, Settings2, Plus, Type, Image as ImageIcon, Palette, Wand2, Sparkles, RefreshCcw } from "lucide-react";
 import { toast } from "sonner";
 import { EditableText } from "@/components/crm/studio/EditableText";
-import { Quote, getRegionalOffices } from "@/lib/crm-data";
-import { TEMPLATE_METADATA, FONT_OPTIONS, pickTemplate, TEMPLATES } from "@/pdf-templates";
+import { Quote } from "@/lib/crm-data";
+import { TEMPLATE_METADATA, FONT_OPTIONS, TEMPLATES } from "@/pdf-templates";
+import { generateItineraryDefaults } from "@/lib/auto-picker";
 import dynamic from "next/dynamic";
 
 const PDFViewer = dynamic(
@@ -30,6 +31,7 @@ export default function StudioPage() {
 
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
   const [selectedFont, setSelectedFont] = useState<string>('default');
+  const [aiDefaults, setAiDefaults] = useState<any>(null);
 
   // Initialize editable state
   const [editableQuote, setEditableQuote] = useState<Quote | null>(null);
@@ -37,22 +39,30 @@ export default function StudioPage() {
   useEffect(() => {
     if (quote && !editableQuote) {
       if (!quote.editableItinerary) {
-        // Initialize if first time
-        setEditableQuote({
-          ...quote,
-          editableItinerary: {
-            theme: "Luxury Dark",
-            version: 1,
-            customNotes: "",
-            blocks: [
-              { id: "hero", type: "HeroBanner", isVisible: true, order: 1 },
-              { id: "overview", type: "Overview", isVisible: true, order: 2 },
-              { id: "pricing", type: "Pricing", isVisible: true, order: 3 },
-              { id: "timeline", type: "DayTimeline", isVisible: true, order: 4 },
-              { id: "hotels", type: "Hotels", isVisible: true, order: 5 },
-              { id: "footer", type: "Footer", isVisible: true, order: 6 },
-            ]
-          }
+        // Auto-Initialize (Async)
+        generateItineraryDefaults(quote).then(aiDefaults => {
+          setAiDefaults(aiDefaults);
+          setEditableQuote({
+            ...quote,
+            editableItinerary: {
+              theme: "Luxury Dark",
+              version: 1,
+              customNotes: "",
+              templateKey: aiDefaults.templateKey,
+              blocks: [
+                { id: "hero", type: "HeroBanner", isVisible: true, order: 1, data: { heading: aiDefaults.generatedTitle, subtitle: aiDefaults.subtitle, heroImage: aiDefaults.heroImageUrl } },
+                { id: "overview", type: "Overview", isVisible: true, order: 2 },
+                { id: "pricing", type: "Pricing", isVisible: true, order: 3 },
+                { id: "timeline", type: "DayTimeline", isVisible: true, order: 4 },
+                { id: "hotels", type: "Hotels", isVisible: true, order: 5 },
+                { id: "footer", type: "Footer", isVisible: true, order: 6, data: { office: aiDefaults.office } },
+              ]
+            }
+          });
+          setSelectedTemplate(aiDefaults.templateKey);
+        }).catch(err => {
+          console.error("Failed to initialize Auto Defaults", err);
+          toast.error("Failed to initialize system defaults");
         });
       } else {
         setEditableQuote(JSON.parse(JSON.stringify(quote)));
@@ -60,7 +70,7 @@ export default function StudioPage() {
         if (quote.editableItinerary?.fontKey) setSelectedFont(quote.editableItinerary.fontKey);
       }
     }
-  }, [quote]);
+  }, [quote, editableQuote]);
 
   if (!lead || !quote || !editableQuote) return <div className="p-10 text-center">Loading Studio...</div>;
 
@@ -115,11 +125,58 @@ export default function StudioPage() {
     }
   };
 
-  const handleGenerateTheme = () => {
-    const picked = pickTemplate(quote.tripDetails?.destination ?? quote.preferences?.tripType ?? '');
-    const metadata = TEMPLATE_METADATA.find(t => t.key === picked);
-    setSelectedTemplate(picked);
-    toast.success(`AI Selected Template: ${metadata?.label || picked}`);
+  const handleGenerateTheme = async () => {
+    setIsGenerating(true);
+    
+    try {
+      const aiDefaults = await generateItineraryDefaults(editableQuote || quote);
+      setAiDefaults(aiDefaults);
+      setSelectedTemplate(aiDefaults.templateKey);
+      
+      // Update the editable quote with the newly generated defaults
+      const newBlocks = [...(editableQuote?.editableItinerary?.blocks || [])];
+      
+      const heroIdx = newBlocks.findIndex(b => b.type === "HeroBanner");
+      if (heroIdx !== -1) {
+        newBlocks[heroIdx] = { 
+          ...newBlocks[heroIdx], 
+          data: { 
+            ...newBlocks[heroIdx].data, 
+            heading: aiDefaults.generatedTitle, 
+            subtitle: aiDefaults.subtitle, 
+            heroImage: aiDefaults.heroImageUrl 
+          } 
+        };
+      }
+
+      const footerIdx = newBlocks.findIndex(b => b.type === "Footer");
+      if (footerIdx !== -1) {
+        newBlocks[footerIdx] = {
+          ...newBlocks[footerIdx],
+          data: {
+            ...newBlocks[footerIdx].data,
+            office: aiDefaults.office
+          }
+        };
+      }
+
+      setEditableQuote(prev => prev ? {
+        ...prev,
+        editableItinerary: {
+          ...prev.editableItinerary!,
+          templateKey: aiDefaults.templateKey,
+          blocks: newBlocks
+        }
+      } : prev);
+
+      const metadata = TEMPLATE_METADATA.find(t => t.key === aiDefaults.templateKey);
+      toast.success(`System Masterpiece Applied: ${metadata?.label || aiDefaults.templateKey}`);
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to generate theme");
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   return (
@@ -153,9 +210,9 @@ export default function StudioPage() {
         <aside className="w-80 shrink-0 bg-zinc-900 border-r border-white/10 flex flex-col overflow-y-auto">
           <div className="p-5 space-y-6">
             
-            {/* AI Theme Picker */}
-            <div className="space-y-4">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 flex items-center gap-2">AI Theme Picker</h3>
+            {/* Theme Picker */}
+            <div className="mb-4">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 flex items-center gap-2">Theme Picker</h3>
               <div className="bg-purple-900/20 border border-purple-500/30 p-4 rounded-lg space-y-3">
                 <Button 
                   className="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold shadow-[0_0_15px_rgba(147,51,234,0.3)] transition-all" 
@@ -179,7 +236,7 @@ export default function StudioPage() {
                   onClick={() => setSelectedTemplate(null)}
                   className={`px-3 py-2.5 text-[13px] font-medium rounded-md border text-left transition-all flex items-center justify-between ${selectedTemplate === null ? 'bg-purple-500/10 border-purple-500/50 text-purple-400' : 'bg-zinc-800/50 border-white/5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-300'}`}
                 >
-                  Auto (AI picks best match)
+                  Auto (System picks best match)
                   {selectedTemplate === null && <div className="w-2 h-2 rounded-full bg-purple-500" />}
                 </button>
                 {TEMPLATE_METADATA.map(t => (
@@ -444,8 +501,9 @@ export default function StudioPage() {
           <div className="w-full h-full max-w-4xl shadow-2xl overflow-hidden rounded-xl border border-white/10 bg-zinc-900 relative">
             <PDFViewer width="100%" height="100%" className="w-full h-full border-none">
               {(() => {
-                const autoTemplate = pickTemplate(editableQuote.tripDetails?.destination ?? editableQuote.preferences?.tripType ?? '');
-                const Template = TEMPLATES[selectedTemplate || autoTemplate] || TEMPLATES['spiritual'];
+                // If a template is explicitly selected in state, use it. Otherwise, fallback to the system defaults or 'spiritual'.
+                const activeKey = selectedTemplate || aiDefaults?.templateKey || 'spiritual';
+                const Template = TEMPLATES[activeKey] || TEMPLATES['spiritual'];
                 return <Template quote={editableQuote} fontKey={selectedFont} />;
               })()}
             </PDFViewer>

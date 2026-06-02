@@ -100,23 +100,3 @@ export const FONT_OPTIONS: FontOption[] = [
   { key: 'courier',  label: 'Typewriter (Courier)', description: 'Vintage, rustic aesthetic' },
 ]
 
-// ── AI / RULE-BASED TEMPLATE PICKER ──────────────────────────
-// Currently uses rule matching. When you are ready to use real AI,
-// replace the body of this function with an Anthropic API call.
-//
-// The function must always return a valid key from TEMPLATES.
-export function pickTemplate(tripType: string): string {
-  const t = (tripType ?? '').toLowerCase()
-
-  if (t.includes('spiritual') || t.includes('pilgrimage') ||
-      t.includes('dhaam')     || t.includes('temple'))       return 'spiritual'
-
-  // ADD MAPPING (add one block per new template):
-  if (t.includes('honeymoon') || t.includes('romantic'))   return 'honeymoon'
-  if (t.includes('family') || t.includes('kids') || t.includes('holiday')) return 'family'
-  // if (t.includes('luxury')    || t.includes('premium'))    return 'luxury'
-  // if (t.includes('adventure') || t.includes('trek'))       return 'adventure'
-  if (t.includes('beach') || t.includes('coastal') || t.includes('island') || t.includes('goa') || t.includes('maldives')) return 'beach'
-
-  return 'spiritual'  // ← default fallback — change this when more templates exist
-}

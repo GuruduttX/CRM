@@ -8,7 +8,7 @@ import { useCmsAuth } from "@/lib/cms-auth";
 export interface CrudField {
   key: string;
   label: string;
-  type: "text" | "number" | "boolean" | "select" | "image";
+  type: "text" | "number" | "boolean" | "select" | "image" | "tagList";
   options?: string[]; // For select
   required?: boolean;
 }
@@ -77,7 +77,7 @@ export function CmsCrudView({ collection, title, description, fields, columns }:
         </div>
         <button
           onClick={handleOpenCreate}
-          className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium shadow-sm transition-colors"
+          className="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold shadow-md shadow-blue-600/20 transition-all hover:shadow-lg hover:-translate-y-0.5 whitespace-nowrap"
         >
           <Plus className="h-4 w-4" /> Add Record
         </button>
@@ -144,6 +144,20 @@ export function CmsCrudView({ collection, title, description, fields, columns }:
                           </td>
                         );
                       }
+                      if (field?.type === 'tagList') {
+                        const allTags = Array.isArray(val) ? val : [];
+                        return (
+                          <td key={colKey} className="px-6 py-3.5 text-slate-700 text-xs">
+                            <div className="flex flex-wrap gap-1">
+                              {allTags.slice(0, 3).map((t, i) => (
+                                <span key={i} className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-600 border border-slate-200">{t}</span>
+                              ))}
+                              {allTags.length > 3 && <span className="text-slate-400">+{allTags.length - 3}</span>}
+                              {allTags.length === 0 && <span className="text-slate-400 italic">No tags</span>}
+                            </div>
+                          </td>
+                        );
+                      }
                       return (
                         <td key={colKey} className="px-6 py-3.5 text-slate-700">
                           {val}
@@ -173,8 +187,8 @@ export function CmsCrudView({ collection, title, description, fields, columns }:
       </div>
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-md p-4 sm:p-6 animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl shadow-2xl ring-1 ring-slate-900/5 w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between p-5 border-b border-slate-100">
               <h3 className="text-lg font-bold text-slate-800">
                 {editingId ? "Edit Record" : "Add New Record"}
@@ -201,7 +215,7 @@ export function CmsCrudView({ collection, title, description, fields, columns }:
                         required={field.required}
                         value={formData[field.key] || ""}
                         onChange={(e) => setFormData({ ...formData, [field.key]: e.target.value })}
-                        className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                        className="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm bg-slate-50/50 focus:bg-white focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all"
                       />
                     )}
                     
@@ -211,7 +225,7 @@ export function CmsCrudView({ collection, title, description, fields, columns }:
                         required={field.required}
                         value={formData[field.key] || ""}
                         onChange={(e) => setFormData({ ...formData, [field.key]: Number(e.target.value) })}
-                        className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                        className="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm bg-slate-50/50 focus:bg-white focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all"
                       />
                     )}
                     
@@ -220,7 +234,7 @@ export function CmsCrudView({ collection, title, description, fields, columns }:
                         required={field.required}
                         value={formData[field.key] || ""}
                         onChange={(e) => setFormData({ ...formData, [field.key]: e.target.value })}
-                        className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white"
+                        className="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm bg-slate-50/50 focus:bg-white focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all"
                       >
                         <option value="">Select...</option>
                         {field.options.map(opt => (
@@ -252,7 +266,7 @@ export function CmsCrudView({ collection, title, description, fields, columns }:
                                required={field.required}
                                value={formData[field.key] || ""}
                                onChange={(e) => setFormData({ ...formData, [field.key]: e.target.value })}
-                               className="w-full border border-slate-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white"
+                               className="w-full border border-slate-200 rounded-lg px-3.5 py-2 text-sm bg-white focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all"
                              />
                            </div>
                            <div className="flex items-center justify-center sm:pt-5">
@@ -280,23 +294,68 @@ export function CmsCrudView({ collection, title, description, fields, columns }:
                         )}
                       </div>
                     )}
+                    
+                    {field.type === 'tagList' && (
+                      <div className="space-y-3 p-4 bg-slate-50 border border-slate-200 rounded-lg">
+                        <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                          Tags <span className="text-[9px] text-slate-400 normal-case font-normal">(Add relevant tags for search)</span>
+                        </label>
+                        <div className="flex flex-wrap gap-2 mb-3">
+                           {Array.isArray(formData[field.key]) && formData[field.key].map((t: string, i: number) => (
+                              <span key={i} className="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1 rounded-md text-xs text-slate-700 font-medium shadow-sm">
+                                {t}
+                                <button type="button" onClick={() => {
+                                  const newTags = [...formData[field.key]];
+                                  newTags.splice(i, 1);
+                                  setFormData({...formData, [field.key]: newTags});
+                                }} className="text-slate-400 hover:text-red-500 transition-colors">&times;</button>
+                              </span>
+                           ))}
+                           {(!Array.isArray(formData[field.key]) || !formData[field.key].length) && <span className="text-xs text-slate-400 italic">No tags added yet.</span>}
+                        </div>
+                        <div className="flex items-center gap-2 mt-2">
+                          <input type="text" id={`new-tag-${field.key}`} placeholder="e.g. Maldives, Luxury, Beach..." className="flex-1 border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all" onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              const val = e.currentTarget.value.trim();
+                              if (val) {
+                                const current = Array.isArray(formData[field.key]) ? formData[field.key] : [];
+                                setFormData({...formData, [field.key]: [...current, val]});
+                                e.currentTarget.value = "";
+                              }
+                            }
+                          }}/>
+                          <button type="button" onClick={() => {
+                            const input = document.getElementById(`new-tag-${field.key}`) as HTMLInputElement;
+                            const val = input.value.trim();
+                            if (val) {
+                              const current = Array.isArray(formData[field.key]) ? formData[field.key] : [];
+                              setFormData({...formData, [field.key]: [...current, val]});
+                              input.value = "";
+                            }
+                          }} className="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shadow-sm">
+                            + Add Tag
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 ))}
               </form>
             </div>
             
-            <div className="p-5 border-t border-slate-100 bg-slate-50 flex justify-end gap-3">
+            <div className="p-5 border-t border-slate-100 bg-slate-50/80 flex justify-end gap-3 rounded-b-2xl">
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
+                className="px-5 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 hover:text-slate-900 shadow-sm transition-all"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 form="crud-form"
-                className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 shadow-sm transition-colors"
+                className="px-5 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 shadow-md shadow-blue-600/20 transition-all hover:-translate-y-0.5"
               >
                 Save Record
               </button>

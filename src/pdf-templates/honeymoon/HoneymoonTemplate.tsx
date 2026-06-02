@@ -399,15 +399,17 @@ export function HoneymoonTemplate({ quote, fontKey, origin }: { quote: any, font
             </View>
           </View>
           {/* Intro */}
-          <Text style={S.sectionTitle}>Your Romantic Escape</Text>
-          <View style={S.sectionDivider} />
-          <Text style={S.introText}>
-            {quote.editableItinerary?.customNotes || "Celebrate your journey together with a carefully curated honeymoon experience through breathtaking destinations, luxurious stays, and unforgettable moments crafted exclusively for you."}
-          </Text>
+          <View wrap={false}>
+            <Text style={S.sectionTitle}>Your Romantic Escape</Text>
+            <View style={S.sectionDivider} />
+            <Text style={S.introText}>
+              {quote.editableItinerary?.customNotes || "Celebrate your journey together with a carefully curated honeymoon experience through breathtaking destinations, luxurious stays, and unforgettable moments crafted exclusively for you."}
+            </Text>
+          </View>
 
           {/* Hotels */}
           {services?.hotels?.length > 0 && (
-            <View style={{ marginBottom: 24 }}>
+            <View style={{ marginBottom: 24 }} wrap={false}>
               <Text style={S.sectionTitle}>Luxury Stays</Text>
               <View style={S.sectionDivider} />
               <View style={S.hotelGrid}>
@@ -430,22 +432,33 @@ export function HoneymoonTemplate({ quote, fontKey, origin }: { quote: any, font
           {/* Itinerary */}
           {itinerary?.days?.length > 0 && (
             <View style={{ marginBottom: 24 }}>
-              <Text style={S.sectionTitle}>The Journey</Text>
-              <View style={S.sectionDivider} />
-              {itinerary.days.map((day: any, i: number) => (
-                <View key={day.id || i} style={S.dayCard}>
-                  <View style={S.dayLeft}>
-                    <View style={S.dayCircle}>
-                      <Text style={S.dayNumText}>{day.dayNumber}</Text>
+              {itinerary.days.map((day: any, i: number) => {
+                const dayContent = (
+                  <View key={day.id || i} style={S.dayCard}>
+                    <View style={S.dayLeft}>
+                      <View style={S.dayCircle}>
+                        <Text style={S.dayNumText}>{day.dayNumber}</Text>
+                      </View>
+                      {i !== itinerary.days.length - 1 && <View style={S.dayLine} />}
                     </View>
-                    {i !== itinerary.days.length - 1 && <View style={S.dayLine} />}
+                    <View style={S.dayRight}>
+                      <Text style={S.dayTitle}>{day.title}</Text>
+                      <Text style={S.dayDesc}>{day.description}</Text>
+                    </View>
                   </View>
-                  <View style={S.dayRight}>
-                    <Text style={S.dayTitle}>{day.title}</Text>
-                    <Text style={S.dayDesc}>{day.description}</Text>
-                  </View>
-                </View>
-              ))}
+                );
+
+                if (i === 0) {
+                  return (
+                    <View key="first-day" wrap={false}>
+                      <Text style={S.sectionTitle}>The Journey</Text>
+                      <View style={S.sectionDivider} />
+                      {dayContent}
+                    </View>
+                  );
+                }
+                return dayContent;
+              })}
             </View>
           )}
 

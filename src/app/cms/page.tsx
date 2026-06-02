@@ -1,12 +1,10 @@
 "use client";
 
-import { RoleDashboardGate } from "@/components/crm/RoleDashboardGate";
 import { LayoutDashboard } from "lucide-react";
 
 export default function CmsDashboard() {
   return (
-    <RoleDashboardGate allowedRole="Admin / Owner">
-      <div className="max-w-5xl mx-auto space-y-6">
+    <div className="max-w-5xl mx-auto space-y-6">
         <div>
           <h2 className="text-2xl font-bold text-slate-800 tracking-tight">CMS Dashboard</h2>
           <p className="text-slate-500 mt-1">Overview of your enterprise data and system status.</p>
@@ -21,7 +19,6 @@ export default function CmsDashboard() {
             <div className="text-sm text-slate-500 mt-1">All CMS modules are online and active.</div>
           </div>
         </div>
-      </div>
-    </RoleDashboardGate>
+    </div>
   );
 }

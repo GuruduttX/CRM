@@ -1,7 +1,7 @@
 import React from "react";
 import { Quote } from "@/lib/crm-data";
 import { EditableText } from "@/components/crm/studio/EditableText";
-import { getRegionalOffices } from "@/lib/crm-data";
+import { Office } from "@/lib/cms/offices";
 
 interface Props {
   quote: Quote;
@@ -24,7 +24,8 @@ export function SpiritualTemplate({ quote, isStudio, onUpdate }: Props) {
     return "https://images.unsplash.com/photo-1587595431973-160d0d94add1?q=80&w=2574&auto=format&fit=crop";
   };
 
-  const offices = getRegionalOffices(quote.tripDetails.destination);
+  const footerBlock = quote.editableItinerary?.blocks.find((b: any) => b.type === "Footer");
+  const office: Office | null = footerBlock?.data?.office || null;
   const blocks = quote.editableItinerary?.blocks.sort((a: any, b: any) => a.order - b.order) || [];
 
   return (
@@ -174,12 +175,12 @@ export function SpiritualTemplate({ quote, isStudio, onUpdate }: Props) {
                     
                     {/* Regional Branch */}
                     <div>
-                      {offices.length > 0 && (
+                      {office && (
                         <div className="text-[11px] opacity-70 space-y-1.5 font-sans">
                           <div className="font-bold text-orange-200 mb-3 uppercase tracking-widest text-[10px]">Regional Branch</div>
-                          <div className="font-bold text-amber-400 text-sm mb-2">{offices[0].name}</div>
-                          <div>{offices[0].address}</div>
-                          <div>{offices[0].phone}</div>
+                          <div className="font-bold text-amber-400 text-sm mb-2">{office.name}</div>
+                          <div>{office.address}</div>
+                          <div>{office.phone}</div>
                         </div>
                       )}
                     </div>

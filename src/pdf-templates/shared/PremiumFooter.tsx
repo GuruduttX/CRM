@@ -1,5 +1,6 @@
 import React from 'react'
 import { View, Text, Image, Link, StyleSheet } from '@react-pdf/renderer'
+import { Office } from '@/lib/cms/offices'
 
 interface PremiumFooterProps {
   quote: any;
@@ -29,20 +30,9 @@ export const PremiumFooter = ({
   layout = {}
 }: PremiumFooterProps) => {
   
-  const customerState = (quote.customerDetails as any)?.state?.toLowerCase() || ''
-  const tourState = quote.tripDetails?.destination?.toLowerCase() || ''
-
-  const offices: Record<string, { city: string, phone: string }> = {
-    'uttar pradesh': { city: 'Varanasi Office', phone: '+91 92355 66777' },
-    'maharashtra': { city: 'Mumbai Office', phone: '+91 98888 77777' },
-    'delhi': { city: 'Delhi Office', phone: '+91 99999 88888' },
-    'main': { city: 'Noida Head Office', phone: '+91 98102 33445' }
-  }
-
-  const localOffices = []
-  if (offices[customerState]) localOffices.push(offices[customerState])
-  if (offices[tourState] && tourState !== customerState) localOffices.push(offices[tourState])
-  if (localOffices.length === 0) localOffices.push(offices['main'])
+  // Extract dynamic office from quote data (set automatically)
+  const footerBlock = quote.editableItinerary?.blocks?.find((b: any) => b.type === 'Footer');
+  const office: Office | null = footerBlock?.data?.office || null;
 
   const S = StyleSheet.create({
     footerWrapper: {
@@ -140,12 +130,17 @@ export const PremiumFooter = ({
         {/* Support */}
         <View style={[S.footerCol, { flex: 1.1 }]}>
           <Text style={S.footerTextBold}>WE ARE HERE FOR YOU</Text>
-          {localOffices.map((office, idx) => (
-            <View key={idx} style={{ marginBottom: 4 }}>
-              <Text style={S.footerTextSm}>{office.city}</Text>
+          {office ? (
+            <View style={{ marginBottom: 4 }}>
+              <Text style={S.footerTextSm}>{office.name}</Text>
               <Text style={S.footerTextSm}>{office.phone}</Text>
             </View>
-          ))}
+          ) : (
+            <View style={{ marginBottom: 4 }}>
+              <Text style={S.footerTextSm}>Delhi Head Office</Text>
+              <Text style={S.footerTextSm}>+91 98102 33445</Text>
+            </View>
+          )}
         </View>
       </View>
 

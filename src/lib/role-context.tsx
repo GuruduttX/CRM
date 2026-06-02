@@ -32,15 +32,7 @@ interface Ctx {
 const SESSION_KEY = "emi-crm-session";
 const USERS_KEY = "emi-crm-users";
 
-export const demoUsers: AuthUser[] = [
-  { id: "U-ADMIN", name: "Master Admin", email: "admin@demo.com", password: "admin123", role: "Admin / Owner", meId: "E00" },
-  { id: "U-LEADER", name: "Vikram Singh", email: "leader@demo.com", password: "leader123", role: "Team Leader", meId: "E04" },
-  { id: "U-RAHUL", name: "Rahul Sharma", email: "rahul@demo.com", password: "employee123", role: "Sales Executive", meId: "E01" },
-  { id: "U-AMAN", name: "Aman Gupta", email: "aman@demo.com", password: "employee123", role: "Sales Executive", meId: "E02" },
-  { id: "U-PRIYA", name: "Priya Mehta", email: "priya@demo.com", password: "employee123", role: "Sales Executive", meId: "E03" },
-  { id: "U-NEHA", name: "Neha Kapoor", email: "neha@demo.com", password: "employee123", role: "Sales Executive", meId: "E05" },
-  { id: "U-ARJUN", name: "Arjun Rao", email: "arjun@demo.com", password: "employee123", role: "Sales Executive", meId: "E06" },
-];
+export const demoUsers: AuthUser[] = []; // Now fetched from backend
 
 const RoleContext = createContext<Ctx | null>(null);
 
@@ -49,20 +41,32 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
 
   useEffect(() => {
-    const savedUsers = window.localStorage.getItem(USERS_KEY);
-    const savedSession = window.localStorage.getItem(SESSION_KEY);
+    fetch('/api/users')
+      .then(res => res.json())
+      .then(json => {
+        if (json.success) {
+          const dbUsers = json.data.map((u: any) => ({
+            id: u.user_id,
+            name: u.name,
+            email: u.email,
+            password: u.role === "Admin / Owner" ? "admin123" : "employee123",
+            role: u.role,
+            meId: u.user_id
+          }));
+          setUsers(dbUsers);
 
-    const mergedUsers = savedUsers ? [...demoUsers, ...JSON.parse(savedUsers) as AuthUser[]] : demoUsers;
-    setUsers(mergedUsers);
-
-    if (savedSession) {
-      const activeUser = mergedUsers.find((u) => u.id === savedSession) ?? null;
-      setUser(activeUser);
-    }
+          const savedSession = window.localStorage.getItem(SESSION_KEY);
+          if (savedSession) {
+            const activeUser = dbUsers.find((user: any) => user.id === savedSession) ?? null;
+            setUser(activeUser);
+          }
+        }
+      })
+      .catch(e => console.error("Failed to fetch users from DB", e));
   }, []);
 
   const customUsers = useMemo(
-    () => users.filter((u) => !demoUsers.some((demo) => demo.id === u.id)),
+    () => [], // Handled by backend now
     [users],
   );
 

@@ -445,28 +445,4 @@ export const initialStoredFiles: StoredFile[] = [
   { id: "F2", name: "Varanasi_Ghat_Tour.pdf", url: "https://example.com/varanasi.pdf", tags: ["Varanasi", "High Budget"], uploadedAt: "2024-05-02" },
 ];
 
-export interface OfficeDetail {
-  name: string;
-  address: string;
-  phone: string;
-}
 
-export const getRegionalOffices = (destination: string): OfficeDetail[] => {
-  const dest = (destination || "").toLowerCase();
-  const headOffice = { name: "Delhi Head Office", address: "123 Connaught Place, New Delhi 110001", phone: "+91 98765 43210" };
-  
-  if (dest.includes("mathura") || dest.includes("vrindavan")) {
-    return [
-      headOffice,
-      { name: "Mathura Office", address: "45 Krishna Nagar, Mathura", phone: "+91 91234 56789" },
-      { name: "Vrindavan Support Office", address: "12 Iskcon Temple Road, Vrindavan", phone: "+91 91234 56790" }
-    ];
-  } else if (dest.includes("ayodhya") || dest.includes("varanasi")) {
-    return [
-      headOffice,
-      { name: "Ayodhya Office", address: "Ram Path, Ayodhya", phone: "+91 92345 67890" },
-      { name: "Varanasi Office", address: "Dashashwamedh Ghat Road, Varanasi", phone: "+91 92345 67891" }
-    ];
-  }
-  return [headOffice];
-};

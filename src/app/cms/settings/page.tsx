@@ -1,11 +1,8 @@
 "use client";
 
-import { RoleDashboardGate } from "@/components/crm/RoleDashboardGate";
-
 export default function Page() {
   return (
-    <RoleDashboardGate allowedRole="Admin / Owner">
-      <div className="max-w-5xl mx-auto space-y-6">
+    <div className="max-w-5xl mx-auto space-y-6">
         <div>
           <h2 className="text-2xl font-bold text-slate-800 tracking-tight">Global Settings</h2>
           <p className="text-slate-500 mt-1">Manage Global Settings settings and data here.</p>
@@ -18,7 +15,6 @@ export default function Page() {
             This module has been structurally provisioned in the new CMS architecture. Full implementation will be rolled out soon.
           </p>
         </div>
-      </div>
-    </RoleDashboardGate>
+    </div>
   );
 }

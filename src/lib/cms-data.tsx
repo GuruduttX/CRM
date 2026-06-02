@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { OFFICES } from "./cms/offices";
 
 export type CollectionName = 
   | "hotels" 
@@ -9,7 +10,9 @@ export type CollectionName =
   | "services" 
   | "themes" 
   | "themeAssets" 
-  | "media";
+  | "media"
+  | "heroImages"
+  | "offices";
 
 export interface BaseRecord {
   id: string;
@@ -20,93 +23,141 @@ export type CmsDataState = Record<CollectionName, BaseRecord[]>;
 
 interface CmsDataCtx {
   data: CmsDataState;
-  createItem: (collection: CollectionName, item: Omit<BaseRecord, "id">) => void;
-  updateItem: (collection: CollectionName, id: string, item: Omit<BaseRecord, "id">) => void;
-  deleteItem: (collection: CollectionName, id: string) => void;
+  createItem: (collection: CollectionName, item: Omit<BaseRecord, "id">) => Promise<void>;
+  updateItem: (collection: CollectionName, id: string, item: Omit<BaseRecord, "id">) => Promise<void>;
+  deleteItem: (collection: CollectionName, id: string) => Promise<void>;
 }
 
-const CMS_DATA_KEY = "cms-data";
-
-const initialData: CmsDataState = {
-  hotels: [
-    { id: "H-1", name: "Taj Mahal Palace", destination: "Mumbai", category: "5 Star Luxury", price: 25000, active: true },
-    { id: "H-2", name: "The Leela Palace", destination: "Udaipur", category: "5 Star Luxury", price: 35000, active: true },
-  ],
-  transports: [
-    { id: "T-1", type: "Toyota Innova Crysta", category: "SUV", capacity: 6, perDayPrice: 4500, active: true },
-    { id: "T-2", type: "Mercedes Benz E-Class", category: "Luxury Sedan", capacity: 4, perDayPrice: 12000, active: true },
-  ],
-  sightseeings: [
-    { id: "S-1", name: "City Palace Tour", destination: "Udaipur", duration: "Half Day", price: 1500, active: true },
-  ],
-  specialServices: [
-    { id: "SS-1", name: "Candlelight Dinner", type: "Romantic", price: 8500, active: true },
-  ],
-  destinations: [
-    { id: "D-1", name: "Udaipur", state: "Rajasthan", country: "India", tags: "Royal, Romantic" },
-  ],
-  services: [
-    { id: "SRV-1", name: "VIP Temple Darshan", category: "Spiritual", description: "Skip the line darshan with priest" },
-  ],
-  themes: [
-    { id: "THM-1", name: "Spiritual Heritage", active: true },
-    { id: "THM-2", name: "Luxury Honeymoon", active: true },
-    { id: "THM-3", name: "Family Vacation", active: true },
-  ],
-  themeAssets: [
-    { id: "AST-1", name: "Royal Watermark", type: "Watermark" },
-  ],
-  media: [
-    { id: "M-1", url: "https://images.unsplash.com/photo-1596422846543-75c6fc197f0a?auto=format&fit=crop&q=80", name: "Udaipur Palace", category: "Destination" },
-  ]
+// Fallback initial data structure so UI doesn't break while loading
+const fallbackData: CmsDataState = {
+  hotels: [],
+  transports: [],
+  sightseeings: [],
+  specialServices: [],
+  destinations: [],
+  services: [],
+  themes: [],
+  themeAssets: [],
+  media: [],
+  heroImages: [],
+  offices: []
 };
 
 const CmsDataContext = createContext<CmsDataCtx | null>(null);
 
 export function CmsDataProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<CmsDataState>(initialData);
+  const [data, setData] = useState<CmsDataState>(fallbackData);
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
-    const savedData = window.localStorage.getItem(CMS_DATA_KEY);
-    if (savedData) {
+    async function loadData() {
       try {
-        setData(JSON.parse(savedData));
+        const [imagesRes, recordsRes] = await Promise.all([
+          fetch('/api/cms/images'),
+          fetch('/api/cms/records')
+        ]);
+
+        let newState = { ...fallbackData };
+
+        if (imagesRes.ok) {
+          const json = await imagesRes.json();
+          newState.heroImages = json.data.map((img: any) => ({
+            id: img.image_id, title: img.title, template: img.category, url: img.image_url, tags: img.tags
+          }));
+        }
+
+        if (recordsRes.ok) {
+          const json = await recordsRes.json();
+          json.data.forEach((record: any) => {
+            const col = record.collectionName as CollectionName;
+            if (newState[col]) {
+              newState[col].push({ ...record.data, id: record.record_id });
+            }
+          });
+        }
+
+        setData(newState);
       } catch (e) {
-        console.error("Failed to parse CMS data", e);
+        console.error("Failed to load CMS data from MongoDB", e);
+      } finally {
+        setIsLoaded(true);
       }
     }
-    setIsLoaded(true);
+    loadData();
   }, []);
 
-  const persistData = (newData: CmsDataState) => {
-    setData(newData);
-    window.localStorage.setItem(CMS_DATA_KEY, JSON.stringify(newData));
+  const createItem = async (collection: CollectionName, item: Omit<BaseRecord, "id">) => {
+    if (collection === "heroImages") {
+      try {
+        const res = await fetch('/api/cms/images', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: item.title, category: item.template, image_url: item.url, tags: item.tags })
+        });
+        const json = await res.json();
+        if (json.success) {
+          const newImg = { id: json.data.image_id, title: json.data.title, template: json.data.category, url: json.data.image_url, tags: json.data.tags };
+          setData(prev => ({ ...prev, heroImages: [newImg, ...prev.heroImages] }));
+        }
+      } catch (e) { console.error("Failed to save hero image", e); }
+      return;
+    }
+
+    try {
+      const newId = `REC-${Date.now()}`;
+      const res = await fetch('/api/cms/records', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ collectionName: collection, data: { ...item, id: newId } })
+      });
+      if (res.ok) {
+        setData(prev => ({ ...prev, [collection]: [...prev[collection], { ...item, id: newId }] }));
+      }
+    } catch (e) { console.error("Failed to save CMS record", e); }
   };
 
-  const createItem = (collection: CollectionName, item: Omit<BaseRecord, "id">) => {
-    const id = `REC-${Date.now()}`;
-    const nextData = {
-      ...data,
-      [collection]: [...data[collection], { ...item, id }]
-    };
-    persistData(nextData);
+  const updateItem = async (collection: CollectionName, id: string, item: Omit<BaseRecord, "id">) => {
+    if (collection === "heroImages") {
+      try {
+        const res = await fetch(`/api/cms/images/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: item.title, category: item.template, image_url: item.url, tags: item.tags })
+        });
+        if (res.ok) {
+          setData(prev => ({ ...prev, heroImages: prev.heroImages.map(r => r.id === id ? { ...item, id } : r) }));
+        }
+      } catch (e) { console.error("Failed to update hero image", e); }
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/cms/records', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ collectionName: collection, record_id: id, data: { ...item, id } })
+      });
+      if (res.ok) {
+        setData(prev => ({ ...prev, [collection]: prev[collection].map(r => r.id === id ? { ...item, id } : r) }));
+      }
+    } catch (e) { console.error("Failed to update CMS record", e); }
   };
 
-  const updateItem = (collection: CollectionName, id: string, item: Omit<BaseRecord, "id">) => {
-    const nextData = {
-      ...data,
-      [collection]: data[collection].map(r => r.id === id ? { ...item, id } : r)
-    };
-    persistData(nextData);
-  };
+  const deleteItem = async (collection: CollectionName, id: string) => {
+    if (collection === "heroImages") {
+      try {
+        const res = await fetch(`/api/cms/images/${id}`, { method: 'DELETE' });
+        if (res.ok) setData(prev => ({ ...prev, heroImages: prev.heroImages.filter(r => r.id !== id) }));
+      } catch (e) {}
+      return;
+    }
 
-  const deleteItem = (collection: CollectionName, id: string) => {
-    const nextData = {
-      ...data,
-      [collection]: data[collection].filter(r => r.id !== id)
-    };
-    persistData(nextData);
+    try {
+      const res = await fetch(`/api/cms/records?collection=${collection}&id=${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        setData(prev => ({ ...prev, [collection]: prev[collection].filter(r => r.id !== id) }));
+      }
+    } catch (e) {}
   };
 
   if (!isLoaded) return null;

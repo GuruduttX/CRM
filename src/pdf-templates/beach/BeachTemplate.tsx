@@ -479,7 +479,7 @@ export function BeachTemplate({ quote, fontKey, origin }: { quote: any, fontKey?
           </View>
           
           {/* Welcome Intro */}
-          <View style={S.section}>
+          <View style={S.section} wrap={false}>
             <SectionHeader title="Welcome To Paradise" S={S} />
             <Text style={S.introText}>
               {editableItinerary?.customNotes || "Leave the ordinary behind and immerse yourself in crystal-clear waters, pristine beaches, breathtaking sunsets, and unforgettable coastal experiences crafted specifically for you."}
@@ -487,7 +487,7 @@ export function BeachTemplate({ quote, fontKey, origin }: { quote: any, fontKey?
           </View>
 
           {/* Route Flow */}
-          <View style={S.routeBox}>
+          <View style={[S.routeBox, { marginBottom: 24 }]} wrap={false}>
              <Text style={S.routeText}>YOUR JOURNEY</Text>
              <Text style={S.routeArrow}>→</Text>
              <Text style={S.routeText}>{tripDetails.destination}</Text>
@@ -495,7 +495,7 @@ export function BeachTemplate({ quote, fontKey, origin }: { quote: any, fontKey?
 
           {/* Coastal Highlights */}
           {editableItinerary?.beachHighlights && (
-            <View style={S.section}>
+            <View style={S.section} wrap={false}>
               <SectionHeader title="Coastal Highlights" S={S} />
               <View style={S.gridContainer}>
                 {editableItinerary.beachHighlights.split(',').map((h: string, i: number) => h.trim() && (
@@ -520,40 +520,62 @@ export function BeachTemplate({ quote, fontKey, origin }: { quote: any, fontKey?
           {/* Itinerary */}
           {itinerary?.days?.length > 0 && (
             <View style={S.section}>
-              <SectionHeader title="Daily Escape" S={S} />
-              {itinerary.days.map((day: any, i: number) => (
-                <View key={day.id || i} style={S.dayCard}>
-                  <View style={S.dayLeft}>
-                    <Text style={S.dayLabel}>DAY</Text>
-                    <Text style={S.dayNumber}>{day.dayNumber}</Text>
+              {itinerary.days.map((day: any, i: number) => {
+                const dayContent = (
+                  <View key={day.id || i} style={S.dayCard}>
+                    <View style={S.dayLeft}>
+                      <Text style={S.dayLabel}>DAY</Text>
+                      <Text style={S.dayNumber}>{day.dayNumber}</Text>
+                    </View>
+                    <View style={S.dayRight}>
+                      <Text style={S.dayTitle}>{day.title}</Text>
+                      <Text style={S.dayDesc}>{day.description}</Text>
+                    </View>
                   </View>
-                  <View style={S.dayRight}>
-                    <Text style={S.dayTitle}>{day.title}</Text>
-                    <Text style={S.dayDesc}>{day.description}</Text>
-                  </View>
-                </View>
-              ))}
+                );
+
+                if (i === 0) {
+                  return (
+                    <View key="first-day" wrap={false}>
+                      <SectionHeader title="Daily Escape" S={S} />
+                      {dayContent}
+                    </View>
+                  );
+                }
+                return dayContent;
+              })}
             </View>
           )}
 
           {/* Resorts */}
           {services?.hotels?.length > 0 && (
             <View style={S.section}>
-              <SectionHeader title="Resort Collection" S={S} />
-              {services.hotels.map((h: any) => (
-                <View key={h.id} style={S.resortCard}>
-                  <View style={S.resortInfo}>
-                    <Text style={S.resortName}>{h.name}</Text>
-                    <Text style={S.resortDetails}>{h.city} • {h.stars}</Text>
-                    <Text style={S.resortDetails}>Room: {h.roomType}</Text>
-                    <Text style={S.resortDetails}>Plan: {h.mealPlan}</Text>
+              {services.hotels.map((h: any, i: number) => {
+                const resortContent = (
+                  <View key={h.id} style={S.resortCard}>
+                    <View style={S.resortInfo}>
+                      <Text style={S.resortName}>{h.name}</Text>
+                      <Text style={S.resortDetails}>{h.city} • {h.stars}</Text>
+                      <Text style={S.resortDetails}>Room: {h.roomType}</Text>
+                      <Text style={S.resortDetails}>Plan: {h.mealPlan}</Text>
+                    </View>
+                    <View style={S.resortNightsBox}>
+                      <Text style={S.resortNightsNum}>{h.stayNights?.length || 0}</Text>
+                      <Text style={S.resortNightsLabel}>NIGHTS</Text>
+                    </View>
                   </View>
-                  <View style={S.resortNightsBox}>
-                    <Text style={S.resortNightsNum}>{h.stayNights?.length || 0}</Text>
-                    <Text style={S.resortNightsLabel}>NIGHTS</Text>
-                  </View>
-                </View>
-              ))}
+                );
+
+                if (i === 0) {
+                  return (
+                    <View key="first-resort" wrap={false}>
+                      <SectionHeader title="Resort Collection" S={S} />
+                      {resortContent}
+                    </View>
+                  );
+                }
+                return resortContent;
+              })}
             </View>
           )}
 

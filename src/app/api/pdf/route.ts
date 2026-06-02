@@ -6,7 +6,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { renderToBuffer }            from '@react-pdf/renderer'
 import { createElement }             from 'react'
-import { TEMPLATES, pickTemplate }   from '@/pdf-templates'
+import { TEMPLATES }                 from '@/pdf-templates'
+import { generateItineraryDefaults } from '@/lib/auto-picker'
 
 export const runtime = 'nodejs'   // required — React-PDF needs Node, not Edge runtime
 
@@ -25,8 +26,7 @@ export async function POST(req: NextRequest) {
 
     // ── 1. Resolve template ───────────────────────────────
     // Priority: user's manual pick → AI pick from tripType → fallback
-    const tripType    = quote.tripDetails?.destination ?? quote.preferences?.tripType ?? ''
-    const resolvedKey = templateKey ?? quote.editableItinerary?.templateKey ?? pickTemplate(tripType)
+    const resolvedKey = templateKey ?? quote.editableItinerary?.templateKey ?? generateItineraryDefaults(quote).templateKey
     const Template    = TEMPLATES[resolvedKey] ?? TEMPLATES['spiritual']
 
     // ── 2. Render PDF ─────────────────────────────────────
