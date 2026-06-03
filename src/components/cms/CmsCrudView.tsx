@@ -31,6 +31,7 @@ export function CmsCrudView({ collection, title, description, fields, columns }:
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<Record<string, any>>({});
+  const [isUploading, setIsUploading] = useState(false);
 
   const displayCols = columns || fields.map(f => f.key);
   
@@ -273,10 +274,43 @@ export function CmsCrudView({ collection, title, description, fields, columns }:
                              <span className="text-[11px] font-bold text-slate-400 uppercase">OR</span>
                            </div>
                            <div className="flex-1 w-full sm:pt-5">
-                             <button type="button" onClick={() => alert("Cloudinary uploader will be implemented here.")} className="w-full py-2 bg-white border border-slate-300 rounded-md text-sm font-medium text-slate-700 hover:bg-slate-100 flex items-center justify-center gap-2 transition-colors">
-                               <Upload className="w-4 h-4 text-slate-500" />
-                               Upload Image
-                             </button>
+                             <label className={`w-full py-2 bg-white border ${isUploading ? 'border-blue-300 text-blue-500' : 'border-slate-300 text-slate-700 hover:bg-slate-100'} rounded-md text-sm font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer`}>
+                               <Upload className="w-4 h-4" />
+                               {isUploading ? "Uploading..." : "Upload Image"}
+                               <input 
+                                 type="file" 
+                                 accept="image/*" 
+                                 className="hidden" 
+                                 disabled={isUploading}
+                                 onChange={(e) => {
+                                   const file = e.target.files?.[0];
+                                   if (!file) return;
+                                   
+                                   setIsUploading(true);
+                                   const reader = new FileReader();
+                                   reader.readAsDataURL(file);
+                                   reader.onload = async () => {
+                                     try {
+                                       const res = await fetch("/api/cms/upload", {
+                                         method: "POST",
+                                         headers: { "Content-Type": "application/json" },
+                                         body: JSON.stringify({ file: reader.result })
+                                       });
+                                       const data = await res.json();
+                                       if (data.success) {
+                                         setFormData({ ...formData, [field.key]: data.url });
+                                       } else {
+                                         alert("Upload failed: " + data.error);
+                                       }
+                                     } catch (err) {
+                                       alert("Upload failed");
+                                     } finally {
+                                       setIsUploading(false);
+                                     }
+                                   };
+                                 }}
+                               />
+                             </label>
                            </div>
                         </div>
                         {formData[field.key] && (

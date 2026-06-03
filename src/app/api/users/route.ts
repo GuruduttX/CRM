@@ -16,6 +16,31 @@ export async function GET(req: Request) {
   }
 }
 
+export async function POST(req: Request) {
+  try {
+    await connectToDatabase();
+    const body = await req.json();
+
+    const user_id = body.meId || `E-${Math.floor(Math.random() * 1000)}`;
+    const initials = body.name.split(" ").map((n: string) => n[0]).join("").toUpperCase();
+
+    const newUser = new User({
+      user_id,
+      name: body.name,
+      initials,
+      email: body.email.toLowerCase(),
+      role: body.role,
+      status: "Available"
+    });
+
+    await newUser.save();
+    return NextResponse.json({ success: true, data: newUser }, { status: 201 });
+  } catch (error: any) {
+    console.error("❌ API Error [POST /api/users]:", error.message);
+    return NextResponse.json({ success: false, error: "Failed to create user" }, { status: 500 });
+  }
+}
+
 export async function PUT(req: Request) {
   try {
     await connectToDatabase();

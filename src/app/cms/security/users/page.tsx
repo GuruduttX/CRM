@@ -52,22 +52,22 @@ export default function UsersPage() {
     setModalOpen(true);
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (confirm("Are you sure you want to delete this user?")) {
-      const ok = deleteUser(id);
+      const ok = await deleteUser(id);
       if (!ok) alert("Cannot delete the master admin.");
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     
     if (editingId) {
-      updateUser(editingId, { name, email, password, role });
+      await updateUser(editingId, { name, email, password, role });
       setModalOpen(false);
     } else {
-      const ok = addUser({ name, email, password, role });
+      const ok = await addUser({ name, email, password, role });
       if (!ok) setError("A user with this email already exists.");
       else setModalOpen(false);
     }

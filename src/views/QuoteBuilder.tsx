@@ -16,12 +16,19 @@ import { TransportModule } from "@/components/crm/quote/TransportModule";
 import { FlightsModule } from "@/components/crm/quote/FlightsModule";
 import { ExtrasModule } from "@/components/crm/quote/ExtrasModule";
 import { FinalPricingModule } from "@/components/crm/quote/FinalPricingModule";
-import { useMemo } from "react";
+import { useMemo, useEffect } from "react";
 
-const QuoteBuilder = () => {
-  const { id } = useParams<{ id: string }>();
+interface QuoteBuilderProps {
+  initialTemplateData?: any;
+  isEditing?: boolean;
+  quoteId?: string;
+  globalTemplateId?: string;
+}
+
+const QuoteBuilder = ({ initialTemplateData, isEditing, quoteId, globalTemplateId }: QuoteBuilderProps) => {
   const router = useRouter();
-  const { getLead, addQuote } = useLeads();
+  const { id } = useParams<{ id: string }>();
+  const { getLead, addQuote, updateQuote } = useLeads();
   const lead = getLead(id || "");
 
   const [step, setStep] = useState(1);
@@ -42,14 +49,33 @@ const QuoteBuilder = () => {
   });
 
   // Services
-  const [hotels, setHotels] = useState<HotelService[]>([]);
-  const [hotelInclusions, setHotelInclusions] = useState<HotelSpecialInclusion[]>([]);
-  const [transports, setTransports] = useState<TransportService[]>([]);
-  const [extraTransports, setExtraTransports] = useState<ExtraTransportService[]>([]);
-  const [flights, setFlights] = useState<FlightService[]>([]);
-  const [extras, setExtras] = useState<ExtraService[]>([]);
+  const [hotels, setHotels] = useState<HotelService[]>(initialTemplateData?.services?.hotels || []);
+  const [hotelInclusions, setHotelInclusions] = useState<HotelSpecialInclusion[]>(initialTemplateData?.services?.hotelInclusions || []);
+  const [transports, setTransports] = useState<TransportService[]>(initialTemplateData?.services?.transports || []);
+  const [extraTransports, setExtraTransports] = useState<ExtraTransportService[]>(initialTemplateData?.services?.extraTransports || []);
+  const [flights, setFlights] = useState<FlightService[]>(initialTemplateData?.services?.flights || []);
+  const [extras, setExtras] = useState<ExtraService[]>(initialTemplateData?.services?.extras || []);
   
   const [showStep2Errors, setShowStep2Errors] = useState(false);
+  
+  // Initialize from template if provided, but preserve lead's customer details
+  useEffect(() => {
+    if (initialTemplateData) {
+      if (initialTemplateData.tripDetails) setTripDetails(initialTemplateData.tripDetails);
+      if (initialTemplateData.travellers) setTravellers(initialTemplateData.travellers);
+      if (initialTemplateData.preferences) setPreferences(initialTemplateData.preferences);
+      if (initialTemplateData.pricing) setPricing(prev => ({ ...prev, ...initialTemplateData.pricing, totals: prev.totals }));
+      
+      const itin = initialTemplateData.itinerary;
+      if (itin) {
+        if (itin.inclusions) setInclusions(itin.inclusions);
+        if (itin.exclusions) setExclusions(itin.exclusions);
+        if (itin.importantNotes) setImportantNotes(itin.importantNotes);
+        if (itin.terms) setTerms(itin.terms);
+        if (itin.days && itin.days.length > 0) setItineraryDays(itin.days.map((d: any) => ({...d, id: Math.random().toString()})));
+      }
+    }
+  }, [initialTemplateData]);
   
   // Compute Available Nights
   const availableNights = useMemo(() => {
@@ -182,6 +208,32 @@ const QuoteBuilder = () => {
         });
       }
     }
+
+    // Compute final pricing accurately before saving
+    let computedMarkupAmount = 0;
+    if (pricing.markupType === "Percentage") {
+      computedMarkupAmount = totals.totalCost * (pricing.markupValue / 100);
+    } else {
+      computedMarkupAmount = pricing.markupValue;
+    }
+
+    let computedGstAmount = 0;
+    if (pricing.gstEnabled) {
+      let baseForTax = 0;
+      if (pricing.taxAppliedOn === "Cost Only") baseForTax = totals.totalCost;
+      else if (pricing.taxAppliedOn === "Markup Only") baseForTax = computedMarkupAmount;
+      else baseForTax = totals.totalCost + computedMarkupAmount;
+      
+      computedGstAmount = baseForTax * (pricing.gstPercent / 100);
+    }
+
+    let finalValue = totals.totalCost + computedMarkupAmount + computedGstAmount;
+    let roundedValue = finalValue;
+    if (pricing.rounding === "Round 1") roundedValue = Math.round(finalValue);
+    else if (pricing.rounding === "Round 10") roundedValue = Math.round(finalValue / 10) * 10;
+    else if (pricing.rounding === "Round 100") roundedValue = Math.round(finalValue / 100) * 100;
+    else if (pricing.rounding === "Round 1000") roundedValue = Math.round(finalValue / 1000) * 1000;
+
     const newQuote: Quote = {
       id: `QT-${Math.floor(1000 + Math.random() * 9000)}`,
       createdAt: new Date().toLocaleDateString(),
@@ -221,13 +273,20 @@ const QuoteBuilder = () => {
         ...pricing,
         totals: {
           hotel: totals.hotel, transport: totals.transport, flight: totals.flight, extra: totals.extra,
-          costPrice: totals.totalCost, markupAmount: 0, gst: 0, sellingPrice: totals.totalCost // These will be calc'd properly in PDF
+          costPrice: totals.totalCost, markupAmount: computedMarkupAmount, gst: computedGstAmount, sellingPrice: roundedValue
         }
       },
       itinerary: { inclusions, exclusions, days: finalDays, importantNotes, terms }
     };
     
-    addQuote(lead.id, newQuote);
+    if (isEditing && quoteId) {
+      // Retain the existing ID
+      newQuote.id = quoteId;
+      updateQuote(lead.id, quoteId, newQuote);
+    } else {
+      addQuote(lead.id, newQuote);
+    }
+    
     router.push(`/leads/${lead.id}/quote/${newQuote.id}`);
   };
 

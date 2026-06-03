@@ -212,19 +212,16 @@ export default function StudioPage() {
             
             {/* Theme Picker */}
             <div className="mb-4">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 flex items-center gap-2">Theme Picker</h3>
-              <div className="bg-purple-900/20 border border-purple-500/30 p-4 rounded-lg space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 mb-3 flex items-center gap-2"><Palette className="w-3.5 h-3.5" /> Auto-Styling</h3>
+              <div className="bg-zinc-800/30 border border-white/10 p-3.5 rounded-lg">
                 <Button 
-                  className="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold shadow-[0_0_15px_rgba(147,51,234,0.3)] transition-all" 
+                  className="w-full bg-zinc-700 hover:bg-zinc-600 text-white font-medium transition-all flex items-center justify-center gap-2" 
                   onClick={handleGenerateTheme}
                   disabled={isGenerating}
                 >
-                  {isGenerating ? "Analyzing..." : "Generate Theme"}
+                  {isGenerating ? <RefreshCcw className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />} 
+                  {isGenerating ? "Applying Theme..." : "Apply Smart Theme"}
                 </Button>
-                <div className="grid grid-cols-2 gap-2">
-                  <Button variant="outline" size="sm" className="bg-zinc-800/50 border-white/10 text-xs text-zinc-300 hover:bg-zinc-800"><RefreshCcw className="w-3 h-3 mr-1.5"/> Regenerate</Button>
-                  <Button variant="outline" size="sm" className="bg-zinc-800/50 border-white/10 text-xs text-zinc-300 hover:bg-zinc-800"><Palette className="w-3 h-3 mr-1.5"/> Auto Style</Button>
-                </div>
               </div>
             </div>
 

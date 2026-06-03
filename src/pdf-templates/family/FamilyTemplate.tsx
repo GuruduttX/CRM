@@ -72,7 +72,7 @@ const createStyles = (fontKey: string) => {
       textAlign: 'center',
     },
     coverTitle: {
-      fontSize: 42,
+      fontSize: 28,
       color: C.white,
       fontFamily: baseFontBold,
       textAlign: 'center',
@@ -319,22 +319,25 @@ const createStyles = (fontKey: string) => {
     // ── PRICING ──
     pricingBox: {
       backgroundColor: C.navy,
-      padding: 24,
+      padding: 0,
       borderRadius: 8,
+      overflow: 'hidden',
       pageBreakInside: 'avoid',
     },
     pricingRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
-      paddingVertical: 8,
+      paddingVertical: 12,
+      paddingHorizontal: 20,
       borderBottomWidth: 1,
       borderBottomColor: 'rgba(255,255,255,0.1)',
     },
-    pricingLabel: {
+    pricingRowLabel: {
       fontSize: 10,
       color: C.skyBlue,
+      fontFamily: baseFont,
     },
-    pricingValue: {
+    pricingRowValue: {
       fontSize: 11,
       color: C.white,
       fontFamily: baseFontBold,
@@ -342,8 +345,9 @@ const createStyles = (fontKey: string) => {
     pricingTotalRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
-      paddingTop: 16,
-      marginTop: 8,
+      paddingVertical: 16,
+      paddingHorizontal: 20,
+      backgroundColor: 'rgba(0,0,0,0.2)',
     },
     pricingTotalLabel: {
       fontSize: 14,
@@ -576,18 +580,88 @@ export function FamilyTemplate({ quote, fontKey, origin }: { quote: any, fontKey
             </View>
           )}
 
-          {/* Pricing */}
           <View style={S.sectionContainer} wrap={false}>
             <Text style={S.sectionSubtitle}>INVESTMENT</Text>
             <Text style={S.sectionTitle}>Package Pricing</Text>
             <View style={S.pricingBox}>
+              {(() => {
+                const totalHotelInclusions = services?.hotelInclusions?.reduce((sum: number, inc: any) => sum + (inc.totalPrice || 0), 0) || 0;
+                const hotelTotal = pricing?.totals?.hotel || 0;
+                const roomTotal = hotelTotal - totalHotelInclusions;
+                
+                const rows = [];
+                if (roomTotal > 0) {
+                  rows.push(
+                    <View key="hotel-rooms" style={S.pricingRow}>
+                      <Text style={S.pricingRowLabel}>Accommodation (Rooms)</Text>
+                      <Text style={S.pricingRowValue}>{fmtCurrency(pricing?.currency || 'INR', roomTotal)}</Text>
+                    </View>
+                  );
+                }
+
+                services?.hotelInclusions?.forEach((inc: any, i: number) => {
+                  if (inc.totalPrice > 0) {
+                    rows.push(
+                      <View key={`hi-${i}`} style={S.pricingRow}>
+                        <Text style={S.pricingRowLabel}>{inc.service}</Text>
+                        <Text style={S.pricingRowValue}>{fmtCurrency(pricing?.currency || 'INR', inc.totalPrice)}</Text>
+                      </View>
+                    );
+                  }
+                });
+
+                services?.transports?.forEach((t: any, i: number) => {
+                  const p = t.pricing?.reduce((acc: number, pr: any) => acc + (pr.totalPrice ?? (pr.given * pr.qty)), 0) || 0;
+                  if (p > 0) {
+                    rows.push(
+                      <View key={`t-${i}`} style={S.pricingRow}>
+                        <Text style={S.pricingRowLabel}>{t.serviceLocations || 'Cab Service'} {t.serviceType ? `(${t.serviceType})` : ''}</Text>
+                        <Text style={S.pricingRowValue}>{fmtCurrency(pricing?.currency || 'INR', p)}</Text>
+                      </View>
+                    );
+                  }
+                });
+
+                services?.extraTransports?.forEach((ext: any, i: number) => {
+                  if ((ext.totalPrice || 0) > 0) {
+                    rows.push(
+                      <View key={`et-${i}`} style={S.pricingRow}>
+                        <Text style={S.pricingRowLabel}>{ext.service || 'Extra Transport'}</Text>
+                        <Text style={S.pricingRowValue}>{fmtCurrency(pricing?.currency || 'INR', ext.totalPrice)}</Text>
+                      </View>
+                    );
+                  }
+                });
+
+                services?.flights?.forEach((f: any, i: number) => {
+                  const p = f.pricing?.totalPrice ?? f.costPrice ?? 0;
+                  if (p > 0) {
+                    rows.push(
+                      <View key={`f-${i}`} style={S.pricingRow}>
+                        <Text style={S.pricingRowLabel}>Flight: {f.segments?.[0]?.title || 'Route'}</Text>
+                        <Text style={S.pricingRowValue}>{fmtCurrency(pricing?.currency || 'INR', p)}</Text>
+                      </View>
+                    );
+                  }
+                });
+
+                services?.extras?.forEach((e: any, i: number) => {
+                  const p = e.pricing?.totalPrice ?? e.totalPrice ?? 0;
+                  if (p > 0) {
+                    rows.push(
+                      <View key={`ex-${i}`} style={S.pricingRow}>
+                        <Text style={S.pricingRowLabel}>{e.serviceName || 'Extra Service'}</Text>
+                        <Text style={S.pricingRowValue}>{fmtCurrency(pricing?.currency || 'INR', p)}</Text>
+                      </View>
+                    );
+                  }
+                });
+
+                return rows;
+              })()}
               <View style={S.pricingRow}>
-                <Text style={S.pricingLabel}>Base Package</Text>
-                <Text style={S.pricingValue}>{fmtCurrency(pricing.currency, pricing.totals.sellingPrice - (pricing.totals.hotel * (pricing.gstPercent/100)))}</Text>
-              </View>
-              <View style={S.pricingRow}>
-                <Text style={S.pricingLabel}>Taxes (GST {pricing.gstPercent}%)</Text>
-                <Text style={S.pricingValue}>Included</Text>
+                <Text style={S.pricingRowLabel}>GST ({pricing?.gstPercent || 0}%)</Text>
+                <Text style={S.pricingRowValue}>Included</Text>
               </View>
               <View style={S.pricingTotalRow}>
                 <Text style={S.pricingTotalLabel}>TOTAL (For {totalTravellers} Travelers)</Text>

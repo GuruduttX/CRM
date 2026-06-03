@@ -10,8 +10,16 @@ export function SlaTimer({ minutesLeft, className }: Props) {
   const overdue = minutesLeft < 0;
   const warning = !overdue && minutesLeft <= 5;
 
+  const formatTime = (mins: number) => {
+    const absMins = Math.abs(mins);
+    if (absMins < 60) return `${absMins}m`;
+    const h = Math.floor(absMins / 60);
+    const m = absMins % 60;
+    return m > 0 ? `${h}h ${m}m` : `${h}h`;
+  };
+
   const label = overdue
-    ? `Overdue ${Math.abs(minutesLeft)}m`
+    ? `Overdue ${formatTime(minutesLeft)}`
     : minutesLeft >= 60
     ? `${Math.floor(minutesLeft / 60)}h ${minutesLeft % 60}m left`
     : `${minutesLeft}m left`;

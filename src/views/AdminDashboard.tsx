@@ -6,7 +6,6 @@ import { SlaTimer } from "@/components/crm/SlaTimer";
 import { Avatar } from "@/components/crm/Avatar";
 import { useRole } from "@/lib/role-context";
 import { useLeads } from "@/lib/lead-context";
-import { employees } from "@/lib/crm-data";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { 

@@ -12,7 +12,6 @@ export async function GET(req: Request) {
 
     let query: any = {};
     if (search) {
-      // Very basic text search, can be optimized with MongoDB $text
       query = {
         $or: [
           { name: { $regex: search, $options: "i" } },
@@ -22,6 +21,12 @@ export async function GET(req: Request) {
       };
     }
 
+    const role = searchParams.get("role");
+    const employee = searchParams.get("employee");
+    if (role === "Sales Executive" && employee) {
+      query.assignee = employee;
+    }
+
     const total = await Lead.countDocuments(query);
     const leads = await Lead.find(query)
       .sort({ created_at: -1 })
@@ -29,9 +34,32 @@ export async function GET(req: Request) {
       .limit(limit)
       .lean(); // Faster for reading large JSONs like quotes
 
+    const now = Date.now();
+    const formattedLeads = leads.map((l: any) => {
+      let dynamicSla = l.slaMinutesLeft;
+      if (l.assignee && l.assignee !== "Unassigned" && (l.updated_at || l.created_at)) {
+        const lastUpdate = new Date(l.updated_at || l.created_at).getTime();
+        const elapsedMinutes = Math.floor((now - lastUpdate) / 60000);
+        
+        let targetSla = 0;
+        if (l.status === "NEW") targetSla = 10;
+        else if (l.status === "ATTEMPTED") targetSla = 120;
+        else if (l.status === "ON CALL") targetSla = 30;
+        else if (l.status === "CONNECTED") targetSla = 120;
+        else if (l.status === "DETAILS SENT") targetSla = 60;
+        else if (l.status === "FOLLOW UP") targetSla = 60;
+        else if (l.status === "NEGOTIATING") targetSla = 120;
+        
+        if (targetSla > 0) {
+          dynamicSla = targetSla - elapsedMinutes;
+        }
+      }
+      return { ...l, slaMinutesLeft: dynamicSla };
+    });
+
     return NextResponse.json({
       success: true,
-      leads,
+      leads: formattedLeads,
       total,
       page,
       totalPages: Math.ceil(total / limit)

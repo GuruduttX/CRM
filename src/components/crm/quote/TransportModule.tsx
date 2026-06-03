@@ -257,9 +257,9 @@ export function TransportModule({ transports, setTransports, extraTransports, se
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="font-bold">Duration (Mins)</Label>
+                    <Label className="font-bold">End Time</Label>
                     <Input 
-                      placeholder="e.g. 60 Mins" 
+                      type="time" 
                       value={t.duration} 
                       onChange={e => updateTransport(index, 'duration', e.target.value)} 
                     />

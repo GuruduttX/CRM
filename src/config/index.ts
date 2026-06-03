@@ -17,8 +17,6 @@ const envSchema = z.object({
   CMS_STORAGE_BUCKET: z.string().optional(),
   CMS_STORAGE_KEY: z.string().optional(),
   CMS_STORAGE_SECRET: z.string().optional(),
-  
-  OPENAI_API_KEY: z.string().optional(),
 });
 
 // We only parse process.env on the server side

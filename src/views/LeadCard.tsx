@@ -34,14 +34,8 @@ const LeadCard = () => {
       updateEmployeeStatus(user.name, "Busy");
     }
 
-    updateLeadInfo(lead.id, {
-      timeline: [...lead.timeline, { 
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), 
-        label: "Outgoing Call Initiated", 
-        by: user?.name || role 
-      }]
-    }, user?.name || role);
-    toast.info("Call Initiated (Status set to Busy)");
+    updateLeadStatus(lead.id, "ON CALL", "Outgoing Call Initiated", undefined, user?.name || role);
+    toast.info("Call Initiated (Status set to Busy, Lead set to ON CALL)");
   };
 
   const handleNoPick = () => {
@@ -454,13 +448,13 @@ const LeadCard = () => {
           )}
 
           <Section title="Activity Timeline" hint="Immutable — every action timestamped">
-            <ol className="relative pl-4">
-              <span className="absolute left-1 top-1 bottom-1 w-px bg-border" />
+            <ol className="relative pl-6">
+              <span className="absolute left-[9px] top-2 bottom-1 w-px bg-slate-200" />
               {lead.timeline.map((t, i) => (
-                <li key={i} className="relative pb-3.5 last:pb-0">
-                  <span className="absolute -left-[3px] top-1.5 h-2 w-2 rounded-full bg-accent" />
-                  <div className="text-[12.5px] leading-snug">{t.label}</div>
-                  <div className="text-[11px] text-muted-foreground num">
+                <li key={i} className="relative pb-4 last:pb-0">
+                  <span className="absolute -left-[20px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-accent ring-1 ring-slate-100" />
+                  <div className="text-[13px] font-medium leading-snug text-slate-700">{t.label}</div>
+                  <div className="text-[11px] text-muted-foreground num mt-0.5">
                     {t.time}{t.by ? ` · ${t.by}` : ""}
                   </div>
                 </li>

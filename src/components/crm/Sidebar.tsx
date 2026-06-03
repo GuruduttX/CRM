@@ -13,7 +13,6 @@ const items = [
   { to: "/leads", icon: Users, label: "Leads" },
   { to: "/employees", icon: UserCog, label: "Employees" },
   { to: "/integrations", icon: Plug, label: "Integrations" },
-  { to: "/templates", icon: LayoutTemplate, label: "Templates" },
   { to: "/automation", icon: Workflow, label: "Automation" },
   { to: "/reports", icon: BarChart3, label: "Reports" },
   { to: "/audit", icon: ShieldCheck, label: "Audit & Tracking" },
@@ -32,7 +31,6 @@ export function Sidebar() {
 
   const filteredItems = items.filter(it => {
     if (it.label === "Employees" && role === "Sales Executive") return false;
-    if (it.label === "Templates" && role === "Sales Executive") return false;
     if (it.label === "Integrations" && role !== "Admin / Owner") return false;
     if (it.label === "Automation" && role !== "Admin / Owner") return false;
     if (it.label === "Audit & Tracking" && role === "Sales Executive") return false;

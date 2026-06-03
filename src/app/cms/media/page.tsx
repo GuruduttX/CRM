@@ -1,6 +1,7 @@
 "use client";
 
 import { CmsCrudView, CrudField } from "@/components/cms/CmsCrudView";
+import { TEMPLATE_METADATA } from "@/pdf-templates";
 
 const headerImageFields: CrudField[] = [
   { key: "title", label: "Image Title", type: "text", required: true },
@@ -8,7 +9,7 @@ const headerImageFields: CrudField[] = [
     key: "template", 
     label: "Template Category", 
     type: "select", 
-    options: ["Spiritual", "Honeymoon", "Family", "Beach", "Standard", "Adventure", "Hills & Mountains"],
+    options: TEMPLATE_METADATA.map(t => t.label),
     required: true 
   },
   { key: "url", label: "Image URL", type: "image", required: true },

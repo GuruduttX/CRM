@@ -1,7 +1,6 @@
 import { FormEvent, useState } from "react";
-import { Lock, Mail, User, UserPlus, LogIn, ChevronsUpDown } from "lucide-react";
+import { Lock, Mail, User, UserPlus, LogIn, ChevronsUpDown, Eye, EyeOff } from "lucide-react";
 import { demoUsers, getDashboardPath, Role, useRole } from "@/lib/role-context";
-import { employees } from "@/lib/crm-data";
 import { useRouter } from "next/navigation";
 
 const roles: Role[] = ["Admin / Owner", "Team Leader", "Sales Executive"];
@@ -16,6 +15,7 @@ export function AuthPage() {
   const [password, setPassword] = useState("admin123");
   const [role, setRole] = useState<Role>("Admin / Owner");
   const [meId, setMeId] = useState("E01");
+  const [showPassword, setShowPassword] = useState(false);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -48,6 +48,17 @@ export function AuthPage() {
     setEmail(demoEmail);
     setPassword(demoPassword);
     setError("");
+
+    const ok = login(demoEmail, demoPassword);
+    if (!ok) {
+      setError("Invalid demo credentials.");
+      return;
+    }
+
+    const account = users.find(
+      (u) => u.email.toLowerCase() === demoEmail.trim().toLowerCase() && u.password === demoPassword,
+    );
+    router.push(getDashboardPath(account?.role ?? "Admin / Owner"));
   };
 
   return (
@@ -139,14 +150,21 @@ export function AuthPage() {
 
                 <Field icon={<Lock className="h-4 w-4" />}>
                   <input
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
                     minLength={6}
                     placeholder="Password"
-                    className="h-10 w-full bg-transparent text-[13px] outline-none"
+                    className="flex-1 h-10 w-full bg-transparent text-[13px] outline-none"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="text-muted-foreground hover:text-foreground outline-none pr-1"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </Field>
 
                 {mode === "signup" && (
@@ -159,10 +177,10 @@ export function AuthPage() {
 
                     {role === "Sales Executive" && (
                       <SelectField value={meId} onChange={setMeId}>
-                        {employees
+                        {users
                           .filter((e) => e.role === "Sales Executive")
                           .map((e) => (
-                            <option key={e.id} value={e.id}>{e.name}</option>
+                            <option key={e.meId} value={e.meId}>{e.name}</option>
                           ))}
                       </SelectField>
                     )}

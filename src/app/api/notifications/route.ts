@@ -26,6 +26,11 @@ export async function POST(req: Request) {
     await connectToDatabase();
     const body = await req.json();
 
+    const existing = await Notification.findOne({ text: body.text, leadId: body.leadId, isRead: false });
+    if (existing) {
+      return NextResponse.json({ success: true, data: existing }, { status: 200 });
+    }
+
     const newNotif = new Notification({
       notification_id: `NOTIF-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       time: "Just now",

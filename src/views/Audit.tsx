@@ -3,7 +3,7 @@
 import { useMemo, useState, useEffect } from "react";
 import { AppShell } from "@/components/crm/AppShell";
 import { useLeads } from "@/lib/lead-context";
-import { ShieldCheck, Lock, ArrowRight, ChevronLeft, ChevronRight, Filter, Search } from "lucide-react";
+import { ShieldCheck, Lock, ArrowRight, ChevronLeft, ChevronRight, Filter, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +18,8 @@ const Audit = () => {
   const [typeFilter, setTypeFilter] = useState("all");
   const [searchLeadId, setSearchLeadId] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [milestoneOnly, setMilestoneOnly] = useState(true);
+  const [milestoneOnly, setMilestoneOnly] = useState(false);
+  const [deletedLogs, setDeletedLogs] = useState<string[]>([]);
 
   const isAdmin = role === "Admin / Owner";
   const isLeader = role === "Team Leader";
@@ -48,6 +49,9 @@ const Audit = () => {
         leadName: l.name,
       })))
       .sort((a, b) => b.time.localeCompare(a.time));
+
+    // Filter out deleted logs
+    logs = logs.filter(log => !deletedLogs.includes(`${log.leadId}-${log.time}-${log.label}`));
 
     // Milestone Filter
     if (milestoneOnly) {
@@ -140,17 +144,22 @@ const Audit = () => {
           </div>
 
           {/* Milestone Toggle */}
-          <div className="flex items-center gap-2 px-3 py-2 card-surface bg-white cursor-pointer select-none" onClick={() => setMilestoneOnly(!milestoneOnly)}>
+          <div className="flex items-center gap-2 px-3 py-2 card-surface bg-white cursor-pointer select-none border border-slate-200 hover:border-slate-300 transition-colors" onClick={() => setMilestoneOnly(!milestoneOnly)}>
             <div className={cn(
               "w-8 h-4 rounded-full relative transition-colors duration-200",
-              milestoneOnly ? "bg-accent" : "bg-slate-200"
+              milestoneOnly ? "bg-accent" : "bg-slate-300"
             )}>
               <div className={cn(
-                "absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-white transition-transform duration-200",
+                "absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-white transition-transform duration-200 shadow-sm",
                 milestoneOnly ? "translate-x-4" : "translate-x-0"
               )} />
             </div>
-            <span className="text-[11px] font-bold uppercase tracking-tight text-slate-600">Milestone Only</span>
+            <span className={cn(
+              "text-[11px] font-bold uppercase tracking-tight transition-colors",
+              milestoneOnly ? "text-accent" : "text-slate-600"
+            )}>
+              {milestoneOnly ? "Milestones Only" : "All Events"}
+            </span>
           </div>
           
           <div className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">
@@ -236,12 +245,26 @@ const Audit = () => {
                     <div className="text-[13px] text-slate-600 font-medium">{log.label}</div>
                   </td>
                   <td className="px-6 py-4 text-right">
-                    <Link 
-                      href={`/leads/${log.leadId}`}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-400 hover:bg-accent hover:text-white transition-all"
-                    >
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
+                    <div className="flex items-center justify-end gap-2">
+                      <button 
+                        onClick={() => {
+                          if (confirm("Are you sure you want to delete this audit record?")) {
+                            setDeletedLogs([...deletedLogs, `${log.leadId}-${log.time}-${log.label}`]);
+                          }
+                        }}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-50 text-slate-400 hover:bg-red-50 hover:text-red-500 transition-all border border-transparent hover:border-red-100"
+                        title="Delete log"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                      <Link 
+                        href={`/leads/${log.leadId}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-400 hover:bg-accent hover:text-white transition-all"
+                        title="View Lead"
+                      >
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
                   </td>
                 </tr>
               ))}

@@ -145,9 +145,10 @@ const Notifications = () => {
                     </div>
                     <button 
                       onClick={() => markNotificationAsRead(n.id)}
-                      className="p-1.5 text-slate-300 hover:text-success transition-colors opacity-0 group-hover:opacity-100"
+                      className="p-2 text-slate-400 hover:text-danger hover:bg-danger/10 rounded-md transition-all opacity-0 group-hover:opacity-100"
+                      title="Delete Notification"
                     >
-                      <CheckCircle2 className="h-4 w-4" />
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   </li>
                 ))}

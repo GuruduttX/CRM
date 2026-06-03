@@ -4,6 +4,7 @@
 export type LeadStatus =
   | "NEW"
   | "ATTEMPTED"
+  | "ON CALL"
   | "CONNECTED"
   | "DETAILS SENT"
   | "FOLLOW UP"
@@ -302,6 +303,7 @@ export interface Employee {
 export const STATUS_ORDER: LeadStatus[] = [
   "NEW",
   "ATTEMPTED",
+  "ON CALL",
   "CONNECTED",
   "DETAILS SENT",
   "FOLLOW UP",
@@ -313,6 +315,7 @@ export const STATUS_ORDER: LeadStatus[] = [
 export const STATUS_TOKEN: Record<LeadStatus, string> = {
   NEW: "status-new",
   ATTEMPTED: "status-attempted",
+  "ON CALL": "status-oncall",
   CONNECTED: "status-connected",
   "DETAILS SENT": "status-details",
   "FOLLOW UP": "status-followup",

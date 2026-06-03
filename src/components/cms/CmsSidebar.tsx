@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
+import { useCmsAuth } from "@/lib/cms-auth";
 
 type NavItem = {
   title: string;
@@ -39,23 +40,15 @@ const navItems: NavItem[] = [
   },
   { title: "Header Images", icon: ImageIcon, href: "/cms/media" },
   { title: "Company Offices", icon: Map, href: "/cms/offices" },
-  {
-    title: "User & Security",
-    icon: ShieldCheck,
-    children: [
-      { title: "Users", href: "/cms/security/users" },
-      { title: "Roles", href: "/cms/security/roles" },
-      { title: "Authentication", href: "/cms/security/auth" },
-    ],
-  },
+  { title: "Users", icon: ShieldCheck, href: "/cms/security/users" },
   { title: "Settings", icon: Settings, href: "/cms/settings" },
 ];
 
 export function CmsSidebar() {
   const pathname = usePathname();
+  const { user } = useCmsAuth();
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     "Costing & Services": true,
-    "User & Security": false,
   });
 
   const toggleGroup = (title: string) => {
@@ -79,6 +72,10 @@ export function CmsSidebar() {
       <nav className="flex-1 px-3 py-4 overflow-y-auto custom-scrollbar">
         <ul className="space-y-1">
           {navItems.map((item) => {
+            if (item.title === "Users" && user?.role !== "CMS Admin") {
+              return null;
+            }
+
             if (item.children) {
               const isOpen = openGroups[item.title];
               const isActiveGroup = item.children.some(child => pathname === child.href);

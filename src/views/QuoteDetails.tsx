@@ -116,7 +116,7 @@ export default function QuoteDetails() {
               <Button className="bg-purple-600 hover:bg-purple-700 text-white h-9 font-bold px-4 flex items-center gap-2 shadow-sm" onClick={() => router.push(`/leads/${lead.id}/quote/${quoteId}/studio`)}>
                 <LayoutTemplate className="w-4 h-4"/> Open Studio
               </Button>
-              <Button variant="outline" className="bg-blue-600 text-white hover:bg-blue-700 h-9 font-bold px-4" onClick={() => router.push(`/leads/${lead.id}/quote/new`)}>Edit Quote</Button>
+              <Button variant="outline" className="bg-blue-600 text-white hover:bg-blue-700 h-9 font-bold px-4" onClick={() => router.push(`/leads/${lead.id}/quote/${quoteId}/edit`)}>Edit Quote</Button>
               <Button variant="outline" className="text-blue-600 border-blue-200 h-9 font-bold px-4 flex items-center gap-2" onClick={() => setShareOpen(true)}><Share2 className="w-4 h-4"/> Share</Button>
               <Button variant="outline" className="w-9 h-9 p-0 border-border"><MoreVertical className="w-4 h-4 text-muted-foreground"/></Button>
             </div>

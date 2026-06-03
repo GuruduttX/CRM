@@ -23,8 +23,8 @@ interface Ctx {
   role: Role;
   meId: string;
   login: (email: string, password: string) => boolean;
-  signup: (input: Pick<AuthUser, "name" | "email" | "password" | "role" | "meId">) => boolean;
-  addUser: (input: Pick<AuthUser, "name" | "email" | "password" | "role">) => boolean;
+  signup: (input: Pick<AuthUser, "name" | "email" | "password" | "role" | "meId">) => Promise<boolean>;
+  addUser: (input: Pick<AuthUser, "name" | "email" | "password" | "role">) => Promise<boolean>;
   updateProfile: (email: string, password: string) => boolean;
   logout: () => void;
 }
@@ -32,7 +32,11 @@ interface Ctx {
 const SESSION_KEY = "emi-crm-session";
 const USERS_KEY = "emi-crm-users";
 
-export const demoUsers: AuthUser[] = []; // Now fetched from backend
+export const demoUsers: AuthUser[] = [
+  { id: "E00", name: "Master Admin", email: "ma@experiencemyindia.com", password: "admin123", role: "Admin / Owner", meId: "E00" },
+  { id: "E04", name: "Vikram Singh (Leader)", email: "vs@experiencemyindia.com", password: "employee123", role: "Team Leader", meId: "E04" },
+  { id: "E01", name: "Rahul Sharma (Employee)", email: "rs@experiencemyindia.com", password: "employee123", role: "Sales Executive", meId: "E01" },
+];
 
 const RoleContext = createContext<Ctx | null>(null);
 
@@ -40,7 +44,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   const [users, setUsers] = useState<AuthUser[]>(demoUsers);
   const [user, setUser] = useState<AuthUser | null>(null);
 
-  useEffect(() => {
+  const fetchUsers = () => {
     fetch('/api/users')
       .then(res => res.json())
       .then(json => {
@@ -56,13 +60,17 @@ export function RoleProvider({ children }: { children: ReactNode }) {
           setUsers(dbUsers);
 
           const savedSession = window.localStorage.getItem(SESSION_KEY);
-          if (savedSession) {
-            const activeUser = dbUsers.find((user: any) => user.id === savedSession) ?? null;
+          if (savedSession && !user) {
+            const activeUser = dbUsers.find((u: any) => u.id === savedSession) ?? null;
             setUser(activeUser);
           }
         }
       })
       .catch(e => console.error("Failed to fetch users from DB", e));
+  };
+
+  useEffect(() => {
+    fetchUsers();
   }, []);
 
   const customUsers = useMemo(
@@ -81,7 +89,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     return true;
   };
 
-  const signup = (input: Pick<AuthUser, "name" | "email" | "password" | "role" | "meId">) => {
+  const signup = async (input: Pick<AuthUser, "name" | "email" | "password" | "role" | "meId">) => {
     const email = input.email.trim().toLowerCase();
     if (users.some((u) => u.email.toLowerCase() === email)) return false;
 
@@ -92,32 +100,43 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       name: input.name.trim(),
     };
 
-    const nextCustomUsers = [...customUsers, account];
-    const nextUsers = [...demoUsers, ...nextCustomUsers];
-    setUsers(nextUsers);
-    setUser(account);
-    window.localStorage.setItem(USERS_KEY, JSON.stringify(nextCustomUsers));
-    window.localStorage.setItem(SESSION_KEY, account.id);
-    return true;
+    try {
+      await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(account)
+      });
+      fetchUsers(); // Refresh from DB
+      setUser(account);
+      window.localStorage.setItem(SESSION_KEY, account.id);
+      return true;
+    } catch {
+      return false;
+    }
   };
 
-  const addUser = (input: Pick<AuthUser, "name" | "email" | "password" | "role">) => {
+  const addUser = async (input: Pick<AuthUser, "name" | "email" | "password" | "role">) => {
     const email = input.email.trim().toLowerCase();
     if (users.some((u) => u.email.toLowerCase() === email)) return false;
 
-    const newUser: AuthUser = {
+    const newUser = {
       ...input,
       email,
-      id: `U-${Date.now()}`,
       name: input.name.trim(),
-      meId: `E-${Math.floor(Math.random() * 1000)}`, // Simulate a unique employee ID
+      meId: `E-${Math.floor(Math.random() * 1000)}`,
     };
 
-    const nextCustomUsers = [...customUsers, newUser];
-    const nextUsers = [...demoUsers, ...nextCustomUsers];
-    setUsers(nextUsers);
-    window.localStorage.setItem(USERS_KEY, JSON.stringify(nextCustomUsers));
-    return true;
+    try {
+      await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newUser)
+      });
+      fetchUsers(); // Refresh from DB
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   const updateProfile = (email: string, password: string) => {

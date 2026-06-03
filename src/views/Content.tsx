@@ -95,45 +95,48 @@ const Content = () => {
   ])).sort();
 
   const filtered = messageTemplates.filter(t => {
-    const matchesSearch = t.title.toLowerCase().includes(search.toLowerCase()) || 
-                          t.content.toLowerCase().includes(search.toLowerCase()) ||
-                          t.tags?.some(tag => tag.toLowerCase().includes(search.toLowerCase()));
+    const matchesSearch = (t.title || "").toLowerCase().includes(search.toLowerCase()) || 
+                          (t.content || "").toLowerCase().includes(search.toLowerCase()) ||
+                          t.tags?.some(tag => (tag || "").toLowerCase().includes(search.toLowerCase()));
     
     if (folder === "all") return matchesSearch;
-    if (folder === "intro") return matchesSearch && (t.title.toLowerCase().includes("intro") || t.tags?.some(tag => tag.toLowerCase() === "introduction"));
-    if (folder === "followup") return matchesSearch && (t.title.toLowerCase().includes("follow") || t.tags?.some(tag => tag.toLowerCase() === "follow-up"));
-    
-    // Dynamic tag matching
-    return matchesSearch && t.tags?.some(tag => tag.toLowerCase() === folder.toLowerCase());
+    if (folder === "intro") return matchesSearch && ((t.title || "").toLowerCase().includes("intro") || t.tags?.some(tag => (tag || "").toLowerCase() === "introduction"));
+    if (folder === "followup") return matchesSearch && ((t.title || "").toLowerCase().includes("follow") || t.tags?.some(tag => (tag || "").toLowerCase() === "follow-up"));
+    return matchesSearch && t.tags?.some(tag => (tag || "").toLowerCase() === folder.toLowerCase());
   });
 
   const filteredFiles = storedFiles.filter(f => {
-    const matchesSearch = f.name.toLowerCase().includes(search.toLowerCase()) || 
-                          f.tags?.some(tag => tag.toLowerCase().includes(search.toLowerCase()));
+    const matchesSearch = (f.name || "").toLowerCase().includes(search.toLowerCase()) || 
+                          f.tags?.some(tag => (tag || "").toLowerCase().includes(search.toLowerCase()));
     
     if (folder === "all") return matchesSearch;
     
     // Dynamic tag matching
-    return matchesSearch && f.tags?.some(tag => tag.toLowerCase() === folder.toLowerCase());
+    return matchesSearch && f.tags?.some(tag => (tag || "").toLowerCase() === folder.toLowerCase());
   });
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, isStandalone: boolean = false) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (isStandalone) {
-        setFileFormData({
-          ...fileFormData,
-          fileName: file.name,
-          fileUrl: URL.createObjectURL(file)
-        });
-      } else {
-        setFormData({
-          ...formData,
-          fileName: file.name,
-          fileUrl: URL.createObjectURL(file)
-        });
-      }
-      toast.info(`File "${file.name}" attached.`);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64Url = reader.result as string;
+        if (isStandalone) {
+          setFileFormData({
+            ...fileFormData,
+            fileName: file.name,
+            fileUrl: base64Url
+          });
+        } else {
+          setFormData({
+            ...formData,
+            fileName: file.name,
+            fileUrl: base64Url
+          });
+        }
+        toast.info(`File "${file.name}" attached.`);
+      };
+      reader.readAsDataURL(file);
     }
   };
 

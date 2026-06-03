@@ -7,9 +7,17 @@ export async function GET(req: Request) {
     await connectToDatabase();
     const { searchParams } = new URL(req.url);
     const assetType = searchParams.get("type");
+    const userId = searchParams.get("userId");
 
     let query: any = {};
     if (assetType) query.assetType = assetType;
+    if (userId) {
+      query.$or = [
+        { "data.ownerId": userId },
+        { "data.ownerId": { $exists: false } },
+        { "data.ownerId": "system" }
+      ];
+    }
 
     const assets = await CrmAsset.find(query).lean();
     return NextResponse.json({ success: true, data: assets });

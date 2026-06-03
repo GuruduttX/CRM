@@ -14,11 +14,11 @@ export interface CmsUser {
 interface CmsAuthCtx {
   user: CmsUser | null;
   users: CmsUser[];
-  login: (email: string, password: string) => boolean;
+  login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
-  addUser: (user: Omit<CmsUser, "id">) => boolean;
-  updateUser: (id: string, user: Omit<CmsUser, "id">) => boolean;
-  deleteUser: (id: string) => boolean;
+  addUser: (user: Omit<CmsUser, "id">) => Promise<boolean>;
+  updateUser: (id: string, user: Omit<CmsUser, "id">) => Promise<boolean>;
+  deleteUser: (id: string) => Promise<boolean>;
 }
 
 const CMS_SESSION_KEY = "cms-session";
@@ -42,24 +42,26 @@ export function CmsAuthProvider({ children }: { children: ReactNode }) {
     const savedUsers = window.localStorage.getItem(CMS_USERS_KEY);
     const savedSession = window.localStorage.getItem(CMS_SESSION_KEY);
 
-    const parsedUsers = savedUsers ? JSON.parse(savedUsers) : [];
-    
-    // Merge initial users with custom saved users, avoiding duplicates by ID
-    const mergedUsers = [...initialCmsUsers];
-    for (const u of parsedUsers) {
-      if (!mergedUsers.some(mu => mu.id === u.id)) {
-        mergedUsers.push(u);
+    const loadUsers = async () => {
+      try {
+        const res = await fetch("/api/cms/users");
+        const data = await res.json();
+        if (data.success) {
+          setUsers(data.data);
+          
+          if (savedSession) {
+            const activeUser = data.data.find((u: CmsUser) => u.id === savedSession) ?? null;
+            setUser(activeUser);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to load CMS users", err);
+      } finally {
+        setIsLoaded(true);
       }
-    }
+    };
     
-    setUsers(mergedUsers);
-
-    if (savedSession) {
-      const activeUser = mergedUsers.find((u) => u.id === savedSession) ?? null;
-      setUser(activeUser);
-    }
-    
-    setIsLoaded(true);
+    loadUsers();
   }, []);
 
   // Protect routes
@@ -78,15 +80,24 @@ export function CmsAuthProvider({ children }: { children: ReactNode }) {
     }
   }, [user, pathname, router, isLoaded]);
 
-  const login = (email: string, password: string) => {
-    const account = users.find(
-      (u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password,
-    );
-
-    if (!account) return false;
-    setUser(account);
-    window.localStorage.setItem(CMS_SESSION_KEY, account.id);
-    return true;
+  const login = async (email: string, password: string) => {
+    try {
+      const res = await fetch("/api/cms/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      
+      if (data.success) {
+        setUser(data.data);
+        window.localStorage.setItem(CMS_SESSION_KEY, data.data.id);
+        return true;
+      }
+      return false;
+    } catch (err) {
+      return false;
+    }
   };
 
   const logout = () => {
@@ -95,31 +106,64 @@ export function CmsAuthProvider({ children }: { children: ReactNode }) {
     router.push("/cms/login");
   };
 
-  const persistUsers = (newUsers: CmsUser[]) => {
-    setUsers(newUsers);
-    // Only save users that aren't the hardcoded initials
-    const customUsers = newUsers.filter(u => !initialCmsUsers.some(iu => iu.id === u.id));
-    window.localStorage.setItem(CMS_USERS_KEY, JSON.stringify(customUsers));
+  const refreshUsers = async () => {
+    const res = await fetch("/api/cms/users");
+    const data = await res.json();
+    if (data.success) setUsers(data.data);
   };
 
-  const addUser = (userData: Omit<CmsUser, "id">) => {
-    if (users.some(u => u.email.toLowerCase() === userData.email.toLowerCase())) return false;
-    const newUser = { ...userData, id: `C-${Date.now()}` };
-    persistUsers([...users, newUser]);
-    return true;
+  const addUser = async (userData: Omit<CmsUser, "id">) => {
+    try {
+      const res = await fetch("/api/cms/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(userData)
+      });
+      const data = await res.json();
+      if (data.success) {
+        await refreshUsers();
+        return true;
+      }
+      return false;
+    } catch (err) {
+      return false;
+    }
   };
 
-  const updateUser = (id: string, userData: Omit<CmsUser, "id">) => {
-    const nextUsers = users.map(u => u.id === id ? { ...userData, id } : u);
-    persistUsers(nextUsers);
-    return true;
+  const updateUser = async (id: string, userData: Omit<CmsUser, "id">) => {
+    try {
+      const res = await fetch(`/api/cms/users/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(userData)
+      });
+      const data = await res.json();
+      if (data.success) {
+        await refreshUsers();
+        if (user?.id === id) setUser(data.data);
+        return true;
+      }
+      return false;
+    } catch (err) {
+      return false;
+    }
   };
 
-  const deleteUser = (id: string) => {
+  const deleteUser = async (id: string) => {
     if (id === "C-ADMIN") return false; // Protect root admin
-    const nextUsers = users.filter(u => u.id !== id);
-    persistUsers(nextUsers);
-    return true;
+    try {
+      const res = await fetch(`/api/cms/users/${id}`, {
+        method: "DELETE"
+      });
+      const data = await res.json();
+      if (data.success) {
+        await refreshUsers();
+        return true;
+      }
+      return false;
+    } catch (err) {
+      return false;
+    }
   };
 
   if (!isLoaded) return null; // Or a spinner

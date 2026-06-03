@@ -43,6 +43,14 @@ const EmployeeDashboard = () => {
 
   const reminders = notifications.filter(n => n.type === 'emp' && n.targetUser === user?.name).slice(0, 5);
 
+  const formatTime = (mins: number) => {
+    const absMins = Math.abs(mins);
+    if (absMins < 60) return `${absMins}m`;
+    const h = Math.floor(absMins / 60);
+    const m = absMins % 60;
+    return m > 0 ? `${h}h ${m}m` : `${h}h`;
+  };
+
   return (
     <AppShell
       title={`Welcome, ${user?.name.split(" ")[0] || "User"}`}
@@ -155,7 +163,7 @@ const EmployeeDashboard = () => {
                   </div>
                   <div className="text-right">
                     <div className={cn("text-[12px] font-bold num", l.slaMinutesLeft < 0 ? "text-danger" : "text-slate-600")}>
-                      {l.slaMinutesLeft < 0 ? `Overdue ${Math.abs(l.slaMinutesLeft)}m` : `Due in ${l.slaMinutesLeft}m`}
+                      {l.slaMinutesLeft < 0 ? `Overdue ${formatTime(l.slaMinutesLeft)}` : `Due in ${l.slaMinutesLeft}m`}
                     </div>
                     <Link href={`/leads/${l.id}`} className="text-[11px] font-bold text-accent hover:underline uppercase tracking-tighter">Handle Task</Link>
                   </div>
@@ -193,7 +201,7 @@ const EmployeeDashboard = () => {
                     <td className="px-5 py-4"><StatusPill status={l.status} /></td>
                     <td className="px-5 py-4">
                       <div className={cn("text-[13px] font-bold num", l.slaMinutesLeft < 0 ? "text-danger" : "text-slate-900")}>
-                        {l.slaMinutesLeft > 0 ? `${l.slaMinutesLeft}m` : (l.slaMinutesLeft === 0 ? "Due" : `-${Math.abs(l.slaMinutesLeft)}m`)}
+                        {l.slaMinutesLeft > 0 ? `${l.slaMinutesLeft}m` : (l.slaMinutesLeft === 0 ? "Due" : `-${formatTime(l.slaMinutesLeft)}`)}
                       </div>
                     </td>
                     <td className="px-5 py-4 text-right">

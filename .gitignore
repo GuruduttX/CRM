@@ -24,3 +24,6 @@ out
 *.njsproj
 *.sln
 *.sw?
+
+# Documentation
+API_INTEGRATION_GUIDE.md

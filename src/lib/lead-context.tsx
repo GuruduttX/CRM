@@ -43,6 +43,7 @@ interface LeadContextType {
 const LeadContext = createContext<LeadContextType | null>(null);
 
 export function LeadProvider({ children }: { children: ReactNode }) {
+  const { role, user, users } = useRole();
   const [leads, setLeads] = useState<Lead[]>([]);
   const [totalLeads, setTotalLeads] = useState(0);
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -53,10 +54,18 @@ export function LeadProvider({ children }: { children: ReactNode }) {
 
   const fetchLeads = async (page = 1, limit = 50, search = "") => {
     try {
-      const res = await fetch(`/api/leads?page=${page}&limit=${limit}&search=${search}`);
+      const res = await fetch(`/api/leads?page=${page}&limit=${limit}&search=${search}&role=${encodeURIComponent(role)}&employee=${encodeURIComponent(user?.name || '')}`);
       if (res.ok) {
         const data = await res.json();
-        setLeads(data.leads);
+        setLeads(data.leads.map((l: any) => {
+          // Format the created_at date nicely
+          let formattedDate = "";
+          if (l.created_at) {
+            const date = new Date(l.created_at);
+            formattedDate = date.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+          }
+          return { ...l, id: l.lead_id, createdAt: formattedDate };
+        }));
         setTotalLeads(data.total);
       }
     } catch (e) {
@@ -77,8 +86,8 @@ export function LeadProvider({ children }: { children: ReactNode }) {
   const fetchAssets = async () => {
     try {
       const [tplRes, fileRes] = await Promise.all([
-        fetch(`/api/crm/assets?type=MessageTemplate`),
-        fetch(`/api/crm/assets?type=StoredFile`)
+        fetch(`/api/crm/assets?type=MessageTemplate&userId=${encodeURIComponent(user?.meId || '')}`),
+        fetch(`/api/crm/assets?type=StoredFile&userId=${encodeURIComponent(user?.meId || '')}`)
       ]);
       if (tplRes.ok) {
         const tplData = await tplRes.json();
@@ -91,11 +100,22 @@ export function LeadProvider({ children }: { children: ReactNode }) {
     } catch (e) {}
   };
 
+  const fetchMessages = async () => {
+    try {
+      const res = await fetch(`/api/messages`);
+      if (res.ok) {
+        const data = await res.json();
+        setMessages(data.data.map((m: any) => ({ ...m, id: m.message_id })));
+      }
+    } catch (e) {}
+  };
+
   useEffect(() => {
     fetchLeads();
     fetchNotifications();
     fetchAssets();
-  }, []);
+    fetchMessages();
+  }, [role, user?.name]);
 
   // LAW 3 & SECTION 7: Automation Rules & Escalations (Polled locally for now, syncing alerts to DB)
   useEffect(() => {
@@ -106,17 +126,25 @@ export function LeadProvider({ children }: { children: ReactNode }) {
         let newAtRisk = l.atRisk;
         if (l.status !== "NEW" && l.atRisk === "Untouched > 10 min") newAtRisk = undefined;
 
-        if (l.assignee !== "Unassigned" && l.status === "NEW" && newSla === 5) {
+        const alreadyNotified = (keyword: string) => notifications.some(n => n.leadId === l.id && n.text.includes(keyword));
+
+        if (l.assignee !== "Unassigned" && l.status === "NEW" && newSla <= 5 && newSla > 0 && !alreadyNotified("< 5 mins left")) {
           addNotification(`Pending: Call ${l.name} (${l.id}) - < 5 mins left!`, 'warning', 'emp', l.id, l.assignee);
         }
-        if (l.status === "CONNECTED" && newSla === 110 && l.assignee !== "Unassigned") {
+        if (l.status === "ATTEMPTED" && newSla <= 15 && newSla > 0 && l.assignee !== "Unassigned" && !alreadyNotified("in 15 mins")) {
+          addNotification(`Reminder: Retry calling ${l.name} (${l.id}) in 15 mins.`, 'warning', 'emp', l.id, l.assignee);
+        }
+        if (l.status === "ATTEMPTED" && newSla <= 0 && l.assignee !== "Unassigned" && !alreadyNotified("Second attempt")) {
+          addNotification(`Overdue: Second attempt to call ${l.name} is due now!`, 'danger', 'emp', l.id, l.assignee);
+        }
+        if (l.status === "CONNECTED" && newSla <= 110 && newSla > 0 && l.assignee !== "Unassigned" && !alreadyNotified("Send package details")) {
           addNotification(`Action: Send package details to ${l.name} (${l.id})`, 'info', 'emp', l.id, l.assignee);
         }
-        if (l.assignee !== "Unassigned" && l.status === "DETAILS SENT" && newSla === 0) {
+        if (l.assignee !== "Unassigned" && l.status === "DETAILS SENT" && newSla <= 0 && !alreadyNotified("1 hr since details")) {
           addNotification(`Overdue: It's been 1 hr since details sent to ${l.name}. Follow up now!`, 'warning', 'emp', l.id, l.assignee);
           addNotification(`SLA Update: ${l.assignee} follow-up overdue for ${l.id}.`, 'info', 'admin', l.id);
         }
-        if (l.assignee !== "Unassigned" && newSla === -1 && l.status === "NEW") {
+        if (l.assignee !== "Unassigned" && newSla <= -1 && l.status === "NEW" && !alreadyNotified("SLA BREACH")) {
           addNotification(`SLA BREACH: ${l.assignee} failed to connect with ${l.id}!`, 'danger', 'admin', l.id);
         }
 
@@ -124,7 +152,7 @@ export function LeadProvider({ children }: { children: ReactNode }) {
       }));
     }, 60000); 
     return () => clearInterval(timer);
-  }, []);
+  }, [notifications]);
 
   const clearAllNotifications = async () => {
     setNotifications([]);
@@ -156,7 +184,7 @@ export function LeadProvider({ children }: { children: ReactNode }) {
     } catch (e) {}
   };
 
-  const { users } = useRole();
+  // useRole was moved to the top of LeadProvider
 
   const findOptimalExecutive = () => {
     const available = users.filter(u => u.role === "Sales Executive" && (empStatuses[u.name] || "Available") === "Available");
@@ -172,7 +200,9 @@ export function LeadProvider({ children }: { children: ReactNode }) {
 
   const addLead = async (leadData: { name: string; phone: string; source: LeadSource; email?: string }, assignee?: string) => {
     let finalAssignee = assignee || "Unassigned";
-    if (!assignee) {
+    if (role === "Sales Executive" && user) {
+      finalAssignee = user.name;
+    } else if (!assignee) {
       const optimal = findOptimalExecutive();
       if (optimal) finalAssignee = optimal.name;
     }
@@ -272,40 +302,53 @@ export function LeadProvider({ children }: { children: ReactNode }) {
     } catch (e) {}
   };
 
-  const sendMessage = (from: string, to: string, text: string) => {
-    // Left local as messages weren't explicitly requested to migrate immediately and would need a whole chat API
-    const msg = { id: Math.random().toString(36).substr(2, 9), from, to, text, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
+  const sendMessage = async (from: string, to: string, text: string) => {
+    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const msg = { id: Math.random().toString(36).substr(2, 9), from, to, text, time };
     setMessages(prev => [msg, ...prev]);
-    toast.success("Message Sent");
+    
+    try {
+      await fetch('/api/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from, to, text, time })
+      });
+      toast.success("Message Sent");
+    } catch (e) {
+      toast.error("Failed to send message to database");
+    }
   };
 
   const addMessageTemplate = async (template: Omit<MessageTemplate, "id" | "usageCount">) => {
-    const newTemplate = { ...template, id: Math.random().toString(36).substr(2, 9), usageCount: 0, tags: template.tags || [] };
+    const newTemplate = { ...template, id: Math.random().toString(36).substr(2, 9), usageCount: 0, tags: template.tags || [], ownerId: user?.meId };
     await fetch('/api/crm/assets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ assetType: 'MessageTemplate', data: newTemplate }) });
-    fetchAssets();
+    fetchAssets(user?.meId);
     toast.success("Template Added");
   };
 
-  const updateMessageTemplate = async (id: string, template: Partial<MessageTemplate>) => {
-    await fetch('/api/crm/assets', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ assetType: 'MessageTemplate', asset_id: id, data: template }) });
-    fetchAssets();
+  const updateMessageTemplate = async (id: string, updates: Partial<MessageTemplate>) => {
+    const existing = messageTemplates.find(t => t.id === id);
+    if (!existing) return;
+    const updated = { ...existing, ...updates, ownerId: existing.ownerId || user?.meId };
+    await fetch('/api/crm/assets', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ assetType: 'MessageTemplate', asset_id: id, data: updated }) });
+    fetchAssets(user?.meId);
   };
 
   const deleteMessageTemplate = async (id: string) => {
     await fetch(`/api/crm/assets?type=MessageTemplate&id=${id}`, { method: 'DELETE' });
-    fetchAssets();
+    fetchAssets(user?.meId);
   };
 
   const addStoredFile = async (file: Omit<StoredFile, "id" | "uploadedAt">) => {
-    const newFile = { ...file, id: Math.random().toString(36).substr(2, 9), uploadedAt: new Date().toISOString().split('T')[0] };
+    const newFile = { ...file, id: Math.random().toString(36).substr(2, 9), uploadedAt: "Just now", tags: file.tags || [], ownerId: user?.meId };
     await fetch('/api/crm/assets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ assetType: 'StoredFile', data: newFile }) });
-    fetchAssets();
-    toast.success("File Uploaded");
+    fetchAssets(user?.meId);
+    toast.success("File Added");
   };
 
   const deleteStoredFile = async (id: string) => {
     await fetch(`/api/crm/assets?type=StoredFile&id=${id}`, { method: 'DELETE' });
-    fetchAssets();
+    fetchAssets(user?.meId);
   };
 
   const getLead = (id: string) => leads.find(l => l.id === id);

@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import { AppShell } from "@/components/crm/AppShell";
 import { Avatar } from "@/components/crm/Avatar";
-import { employees } from "@/lib/crm-data";
 import { useLeads } from "@/lib/lead-context";
 import { useRole } from "@/lib/role-context";
 import { cn } from "@/lib/utils";
@@ -42,14 +41,14 @@ const Employees = () => {
     return allEmps; // Master Admin sees everyone
   }, [users, role]);
 
-  const handleAddEmployee = (e: React.FormEvent) => {
+  const handleAddEmployee = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name || !formData.email || !formData.password) {
       toast.error("All fields are required");
       return;
     }
 
-    const success = addUser(formData);
+    const success = await addUser(formData);
     if (success) {
       toast.success("Employee Added Successfully");
       setOpen(false);
