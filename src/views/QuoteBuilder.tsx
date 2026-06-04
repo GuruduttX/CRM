@@ -64,7 +64,7 @@ const QuoteBuilder = ({ initialTemplateData, isEditing, quoteId, globalTemplateI
       if (initialTemplateData.tripDetails) setTripDetails(initialTemplateData.tripDetails);
       if (initialTemplateData.travellers) setTravellers(initialTemplateData.travellers);
       if (initialTemplateData.preferences) setPreferences(initialTemplateData.preferences);
-      if (initialTemplateData.pricing) setPricing(prev => ({ ...prev, ...initialTemplateData.pricing, totals: prev.totals }));
+      if (initialTemplateData.pricing) setPricing(prev => ({ ...prev, ...initialTemplateData.pricing }));
       
       const itin = initialTemplateData.itinerary;
       if (itin) {

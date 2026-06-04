@@ -395,6 +395,7 @@ export interface MessageTemplate {
   tags: string[];
   fileUrl?: string;
   fileName?: string;
+  ownerId?: string;
 }
 
 export const initialMessageTemplates: MessageTemplate[] = [

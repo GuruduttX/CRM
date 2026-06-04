@@ -322,7 +322,7 @@ export function LeadProvider({ children }: { children: ReactNode }) {
   const addMessageTemplate = async (template: Omit<MessageTemplate, "id" | "usageCount">) => {
     const newTemplate = { ...template, id: Math.random().toString(36).substr(2, 9), usageCount: 0, tags: template.tags || [], ownerId: user?.meId };
     await fetch('/api/crm/assets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ assetType: 'MessageTemplate', data: newTemplate }) });
-    fetchAssets(user?.meId);
+    fetchAssets();
     toast.success("Template Added");
   };
 
@@ -331,24 +331,24 @@ export function LeadProvider({ children }: { children: ReactNode }) {
     if (!existing) return;
     const updated = { ...existing, ...updates, ownerId: existing.ownerId || user?.meId };
     await fetch('/api/crm/assets', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ assetType: 'MessageTemplate', asset_id: id, data: updated }) });
-    fetchAssets(user?.meId);
+    fetchAssets();
   };
 
   const deleteMessageTemplate = async (id: string) => {
     await fetch(`/api/crm/assets?type=MessageTemplate&id=${id}`, { method: 'DELETE' });
-    fetchAssets(user?.meId);
+    fetchAssets();
   };
 
   const addStoredFile = async (file: Omit<StoredFile, "id" | "uploadedAt">) => {
     const newFile = { ...file, id: Math.random().toString(36).substr(2, 9), uploadedAt: "Just now", tags: file.tags || [], ownerId: user?.meId };
     await fetch('/api/crm/assets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ assetType: 'StoredFile', data: newFile }) });
-    fetchAssets(user?.meId);
+    fetchAssets();
     toast.success("File Added");
   };
 
   const deleteStoredFile = async (id: string) => {
     await fetch(`/api/crm/assets?type=StoredFile&id=${id}`, { method: 'DELETE' });
-    fetchAssets(user?.meId);
+    fetchAssets();
   };
 
   const getLead = (id: string) => leads.find(l => l.id === id);
