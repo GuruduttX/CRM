@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { Notification } from "@/lib/db/models/Notification";
+import { processSLAs } from "@/lib/sla-engine";
 
 export async function GET(req: Request) {
   try {
     await connectToDatabase();
+    await processSLAs();
     const { searchParams } = new URL(req.url);
     const targetUser = searchParams.get("targetUser");
 

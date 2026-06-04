@@ -8,6 +8,7 @@ import { TransportService, ExtraTransportService, TransportPricing } from "@/lib
 import { Plus, Trash2, CheckSquare, Square, MessageSquare, Copy } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { motion, AnimatePresence } from "framer-motion";
+import { CmsLookupInput } from "@/components/ui/CmsLookupInput";
 
 export interface AvailableNight {
   id: string;
@@ -234,16 +235,13 @@ export function TransportModule({ transports, setTransports, extraTransports, se
 
                 <div className="space-y-1.5 md:col-span-1">
                   <Label className="font-bold">Service Type</Label>
-                  <Input 
-                    list={`services-${index}`}
+                  <CmsLookupInput 
+                    collectionName="transport_services"
                     placeholder="Type to search..." 
                     value={t.serviceType} 
-                    onChange={e => updateTransport(index, 'serviceType', e.target.value)} 
+                    onChange={val => updateTransport(index, 'serviceType', val)} 
                     className={(showErrors && !t.serviceType) ? 'border-destructive/60 bg-destructive/5 placeholder:text-destructive/50' : ''}
                   />
-                  <datalist id={`services-${index}`}>
-                    {COMMON_SERVICES.map(s => <option key={s} value={s} />)}
-                  </datalist>
                   {(showErrors && !t.serviceType) && <div className="text-[11px] text-white bg-destructive px-2 py-1 rounded-b-md inline-block mt-[-2px]">Service Type is required</div>}
                 </div>
 
@@ -316,16 +314,13 @@ export function TransportModule({ transports, setTransports, extraTransports, se
                     {t.pricing.map((p, pIdx) => (
                       <tr key={p.id}>
                         <td className="py-2 pr-2">
-                          <Input 
-                            list={`vehicles-${index}-${pIdx}`}
+                          <CmsLookupInput 
+                            collectionName="transport"
                             placeholder="Type to search..." 
                             value={p.type}
-                            onChange={e => updatePricing(index, pIdx, 'type', e.target.value)}
+                            onChange={val => updatePricing(index, pIdx, 'type', val)}
                             className={`h-9 ${(showErrors && !p.type) ? 'border-destructive' : ''}`}
                           />
-                          <datalist id={`vehicles-${index}-${pIdx}`}>
-                            {COMMON_VEHICLES.map(v => <option key={v} value={v} />)}
-                          </datalist>
                         </td>
                         <td className="py-2 px-1">
                           <Input 
@@ -397,10 +392,11 @@ export function TransportModule({ transports, setTransports, extraTransports, se
             {extraTransports.map((inc, i) => (
               <motion.div key={inc.id} initial={{opacity:0, y:5}} animate={{opacity:1, y:0}} exit={{opacity:0}} className="grid grid-cols-12 gap-3 items-start relative group">
                 <div className="col-span-3">
-                  <Input 
+                  <CmsLookupInput 
+                    collectionName="transport_services"
                     placeholder="Select or add a service..." 
                     value={inc.service} 
-                    onChange={e => { const arr=[...extraTransports]; arr[i].service=e.target.value; setExtraTransports(arr); }} 
+                    onChange={val => { const arr=[...extraTransports]; arr[i].service=val; setExtraTransports(arr); }} 
                     className={(showErrors && !inc.service) ? 'border-destructive' : ''}
                   />
                 </div>

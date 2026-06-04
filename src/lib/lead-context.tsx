@@ -117,42 +117,14 @@ export function LeadProvider({ children }: { children: ReactNode }) {
     fetchMessages();
   }, [role, user?.name]);
 
-  // LAW 3 & SECTION 7: Automation Rules & Escalations (Polled locally for now, syncing alerts to DB)
+  // LAW 3 & SECTION 7: SLA Polling (Server-side Engine processes the actual escalations)
   useEffect(() => {
     const timer = setInterval(() => {
-      setLeads(prev => prev.map(l => {
-        if (l.status === "CONFIRMED" || l.status === "LOST") return l;
-        const newSla = l.slaMinutesLeft - 1;
-        let newAtRisk = l.atRisk;
-        if (l.status !== "NEW" && l.atRisk === "Untouched > 10 min") newAtRisk = undefined;
-
-        const alreadyNotified = (keyword: string) => notifications.some(n => n.leadId === l.id && n.text.includes(keyword));
-
-        if (l.assignee !== "Unassigned" && l.status === "NEW" && newSla <= 5 && newSla > 0 && !alreadyNotified("< 5 mins left")) {
-          addNotification(`Pending: Call ${l.name} (${l.id}) - < 5 mins left!`, 'warning', 'emp', l.id, l.assignee);
-        }
-        if (l.status === "ATTEMPTED" && newSla <= 15 && newSla > 0 && l.assignee !== "Unassigned" && !alreadyNotified("in 15 mins")) {
-          addNotification(`Reminder: Retry calling ${l.name} (${l.id}) in 15 mins.`, 'warning', 'emp', l.id, l.assignee);
-        }
-        if (l.status === "ATTEMPTED" && newSla <= 0 && l.assignee !== "Unassigned" && !alreadyNotified("Second attempt")) {
-          addNotification(`Overdue: Second attempt to call ${l.name} is due now!`, 'danger', 'emp', l.id, l.assignee);
-        }
-        if (l.status === "CONNECTED" && newSla <= 110 && newSla > 0 && l.assignee !== "Unassigned" && !alreadyNotified("Send package details")) {
-          addNotification(`Action: Send package details to ${l.name} (${l.id})`, 'info', 'emp', l.id, l.assignee);
-        }
-        if (l.assignee !== "Unassigned" && l.status === "DETAILS SENT" && newSla <= 0 && !alreadyNotified("1 hr since details")) {
-          addNotification(`Overdue: It's been 1 hr since details sent to ${l.name}. Follow up now!`, 'warning', 'emp', l.id, l.assignee);
-          addNotification(`SLA Update: ${l.assignee} follow-up overdue for ${l.id}.`, 'info', 'admin', l.id);
-        }
-        if (l.assignee !== "Unassigned" && newSla <= -1 && l.status === "NEW" && !alreadyNotified("SLA BREACH")) {
-          addNotification(`SLA BREACH: ${l.assignee} failed to connect with ${l.id}!`, 'danger', 'admin', l.id);
-        }
-
-        return { ...l, slaMinutesLeft: newSla, atRisk: newAtRisk };
-      }));
+      fetchLeads();
+      fetchNotifications();
     }, 60000); 
     return () => clearInterval(timer);
-  }, [notifications]);
+  }, []);
 
   const clearAllNotifications = async () => {
     setNotifications([]);

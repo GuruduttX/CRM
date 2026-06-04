@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ExtraService } from "@/lib/crm-data";
 import { Plus, X, Star } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { CmsLookupInput } from "@/components/ui/CmsLookupInput";
 
 interface Props {
   extras: ExtraService[];
@@ -83,11 +84,11 @@ export function ExtrasModule({ extras, setExtras, availableNights, showErrors = 
                 {/* Mobile Labels */}
                 <div className="w-full space-y-1.5 md:w-[30%] md:space-y-0 relative">
                   <Label className="md:hidden text-[12px] font-bold">Service</Label>
-                  <Input 
-                    list="extra-services" 
+                  <CmsLookupInput 
+                    collectionName="trip_services"
                     placeholder="Select or add a service..." 
                     value={ex.serviceName} 
-                    onChange={e => updateExtra(index, 'serviceName', e.target.value)}
+                    onChange={val => updateExtra(index, 'serviceName', val)}
                     className={`h-10 bg-background ${showErrors && !ex.serviceName ? 'border-destructive' : ''}`}
                   />
                 </div>
@@ -148,9 +149,6 @@ export function ExtrasModule({ extras, setExtras, availableNights, showErrors = 
         </Button>
       </div>
 
-      <datalist id="extra-services">
-        {COMMON_SERVICES.map(s => <option key={s} value={s} />)}
-      </datalist>
 
     </div>
   );

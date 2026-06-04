@@ -25,6 +25,7 @@ export interface ILead extends Document {
   // Operations & SLA
   attempts: number;
   slaMinutesLeft: number;
+  slaLastCheckedAt: Date;
   atRisk?: string;
   nextFollowUp?: string;
   objection?: string;
@@ -71,6 +72,7 @@ const LeadSchema = new Schema<ILead>(
     
     attempts: { type: Number, default: 0 },
     slaMinutesLeft: { type: Number, default: 10 },
+    slaLastCheckedAt: { type: Date, default: Date.now },
     atRisk: { type: String },
     nextFollowUp: { type: String },
     objection: { type: String },

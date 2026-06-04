@@ -12,7 +12,10 @@ export type CollectionName =
   | "themeAssets" 
   | "media"
   | "heroImages"
-  | "offices";
+  | "offices"
+  | "hotel_services"
+  | "transport_services"
+  | "trip_services";
 
 export interface BaseRecord {
   id: string;
@@ -40,7 +43,10 @@ const fallbackData: CmsDataState = {
   themeAssets: [],
   media: [],
   heroImages: [],
-  offices: []
+  offices: [],
+  hotel_services: [],
+  transport_services: [],
+  trip_services: []
 };
 
 const CmsDataContext = createContext<CmsDataCtx | null>(null);

@@ -9,6 +9,7 @@ import { Plus, Trash2, Settings2, CheckSquare, Square, AlertTriangle } from "luc
 import { HotelPriceModal } from "./HotelPriceModal";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { motion, AnimatePresence } from "framer-motion";
+import { CmsLookupInput } from "@/components/ui/CmsLookupInput";
 
 export interface AvailableNight {
   id: string;
@@ -195,10 +196,11 @@ export function HotelsModule({ hotels, setHotels, hotelInclusions, setHotelInclu
                   <Label className="font-bold">Hotel</Label>
                   <div className="flex gap-2">
                     <div className="flex-1">
-                      <Input 
+                      <CmsLookupInput 
+                        collectionName="hotels"
                         placeholder="Type to search..." 
                         value={hotel.name} 
-                        onChange={e => updateHotel(index, 'name', e.target.value)} 
+                        onChange={val => updateHotel(index, 'name', val)} 
                         className={(showErrors && !hotel.name) ? 'border-destructive/60 bg-destructive/5 placeholder:text-destructive/50' : ''}
                       />
                       {(showErrors && !hotel.name) && <div className="text-[11px] text-white bg-destructive px-2 py-1 rounded-b-md inline-block mt-[-2px]">Hotel field is required</div>}
@@ -339,7 +341,7 @@ export function HotelsModule({ hotels, setHotels, hotelInclusions, setHotelInclu
           <AnimatePresence>
             {hotelInclusions.map((inc, i) => (
               <motion.div key={inc.id} initial={{opacity:0, y:5}} animate={{opacity:1, y:0}} exit={{opacity:0}} className="grid grid-cols-12 gap-3 items-start relative group">
-                <div className="col-span-3"><Input placeholder="Select or add a service..." value={inc.service} onChange={e => { const arr=[...hotelInclusions]; arr[i].service=e.target.value; setHotelInclusions(arr); }} /></div>
+                <div className="col-span-3"><CmsLookupInput collectionName="hotel_services" placeholder="Select or add a service..." value={inc.service} onChange={val => { const arr=[...hotelInclusions]; arr[i].service=val; setHotelInclusions(arr); }} /></div>
                 <div className="col-span-3">
                   <select className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                     value={inc.hotelId} onChange={e => { const arr=[...hotelInclusions]; arr[i].hotelId=e.target.value; setHotelInclusions(arr); }}>

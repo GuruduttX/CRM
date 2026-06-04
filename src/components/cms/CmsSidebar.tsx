@@ -34,8 +34,10 @@ const navItems: NavItem[] = [
     icon: Calculator,
     children: [
       { title: "Hotels & Accommodations", href: "/cms/costing/hotels" },
+      { title: "Hotel Extra Services", href: "/cms/costing/hotel-services" },
       { title: "Transport", href: "/cms/costing/transport" },
-      { title: "Services", href: "/cms/costing/services" },
+      { title: "Transport Extra Services", href: "/cms/costing/transport-services" },
+      { title: "Trip Extra Services", href: "/cms/costing/trip-services" },
     ],
   },
   { title: "Header Images", icon: ImageIcon, href: "/cms/media" },

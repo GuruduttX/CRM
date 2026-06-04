@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { Lead } from "@/lib/db/models/Lead";
+import { processSLAs } from "@/lib/sla-engine";
 
 export async function GET(req: Request) {
   try {
     await connectToDatabase();
+    await processSLAs();
     const { searchParams } = new URL(req.url);
     const page = parseInt(searchParams.get("page") || "1");
     const limit = parseInt(searchParams.get("limit") || "50");
@@ -34,32 +36,9 @@ export async function GET(req: Request) {
       .limit(limit)
       .lean(); // Faster for reading large JSONs like quotes
 
-    const now = Date.now();
-    const formattedLeads = leads.map((l: any) => {
-      let dynamicSla = l.slaMinutesLeft;
-      if (l.assignee && l.assignee !== "Unassigned" && (l.updated_at || l.created_at)) {
-        const lastUpdate = new Date(l.updated_at || l.created_at).getTime();
-        const elapsedMinutes = Math.floor((now - lastUpdate) / 60000);
-        
-        let targetSla = 0;
-        if (l.status === "NEW") targetSla = 10;
-        else if (l.status === "ATTEMPTED") targetSla = 120;
-        else if (l.status === "ON CALL") targetSla = 30;
-        else if (l.status === "CONNECTED") targetSla = 120;
-        else if (l.status === "DETAILS SENT") targetSla = 60;
-        else if (l.status === "FOLLOW UP") targetSla = 60;
-        else if (l.status === "NEGOTIATING") targetSla = 120;
-        
-        if (targetSla > 0) {
-          dynamicSla = targetSla - elapsedMinutes;
-        }
-      }
-      return { ...l, slaMinutesLeft: dynamicSla };
-    });
-
     return NextResponse.json({
       success: true,
-      leads: formattedLeads,
+      leads,
       total,
       page,
       totalPages: Math.ceil(total / limit)
