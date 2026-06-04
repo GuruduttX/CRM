@@ -77,6 +77,7 @@ const LeadSchema = new Schema<ILead>(
     lostReason: { type: String },
     
     timeline: [TimelineSchema],
+    // @ts-ignore - Mongoose typings for Mixed arrays are overly strict
     quotes: { type: [Schema.Types.Mixed], default: [] } // Mixed allows massive nested Quote objects
   },
   {

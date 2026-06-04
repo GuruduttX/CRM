@@ -24,7 +24,7 @@ export async function generateItineraryDefaults(quote: Quote): Promise<AIPickerR
   const tourType = quote.preferences?.tripType || (quote as any).tripType;
   const custState = (quote.customerDetails as any)?.state;
   const custCountry = (quote.customerDetails as any)?.country || "India";
-  const budget = quote.budget?.totalAmount || "Unknown";
+  const budget = (quote as any).budget?.totalAmount || quote.preferences?.budgetType || "Unknown";
   
   const destState = dest; 
   const destCountry = dest?.toLowerCase().includes("maldives") || dest?.toLowerCase().includes("thailand") || dest?.toLowerCase().includes("europe") ? dest : "India";

@@ -70,7 +70,7 @@ export async function DELETE(req: Request) {
     const assetType = searchParams.get("type");
     const asset_id = searchParams.get("id");
 
-    await CrmAsset.findOneAndDelete({ assetType, asset_id });
+    await CrmAsset.findOneAndDelete({ assetType: assetType as any, asset_id });
     return NextResponse.json({ success: true });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: "Failed to delete CRM asset" }, { status: 500 });

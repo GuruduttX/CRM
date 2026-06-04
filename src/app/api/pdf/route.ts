@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
 
     // ── 1. Resolve template ───────────────────────────────
     // Priority: user's manual pick → AI pick from tripType → fallback
-    const resolvedKey = templateKey ?? quote.editableItinerary?.templateKey ?? generateItineraryDefaults(quote).templateKey
+    const resolvedKey = templateKey ?? quote.editableItinerary?.templateKey ?? (await generateItineraryDefaults(quote)).templateKey
     const Template    = TEMPLATES[resolvedKey] ?? TEMPLATES['spiritual']
 
     // ── 2. Render PDF ─────────────────────────────────────
