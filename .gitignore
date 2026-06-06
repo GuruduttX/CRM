@@ -27,3 +27,8 @@ out
 
 # Documentation
 API_INTEGRATION_GUIDE.md
+
+# Environment variables
+.env
+.env.*
+!.env.example
