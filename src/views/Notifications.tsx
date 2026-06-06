@@ -134,7 +134,7 @@ const Notifications = () => {
                       <div className="text-[14px] font-medium text-slate-800 leading-normal">{n.text}</div>
                       <div className="flex items-center gap-4 mt-2">
                         <div className="text-[10px] text-muted-foreground font-bold uppercase tracking-tighter opacity-60 flex items-center gap-1.5">
-                          <Clock className="h-3 w-3" /> {n.time}
+                          <Clock className="h-3 w-3" /> {n.time.includes("T") ? new Date(n.time).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : n.time}
                         </div>
                         {n.leadId && (
                           <Link href={`/leads/${n.leadId}`} className="text-[10px] font-bold text-accent hover:underline uppercase tracking-widest">
