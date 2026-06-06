@@ -27,8 +27,9 @@ out
 
 # Documentation
 API_INTEGRATION_GUIDE.md
+FUTURE_SCALING_STRATEGY.md
+SYSTEM_FEATURES.md
 
 # Environment variables
 .env
 .env.*
-!.env.example
